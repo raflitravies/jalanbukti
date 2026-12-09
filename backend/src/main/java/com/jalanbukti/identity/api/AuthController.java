@@ -7,6 +7,7 @@ import com.jalanbukti.identity.domain.UserRepository;
 import com.jalanbukti.identity.infrastructure.AuthenticatedUser;
 import com.jalanbukti.identity.infrastructure.JwtAuthenticationFilter;
 import com.jalanbukti.identity.infrastructure.JwtService;
+import com.jalanbukti.identity.infrastructure.LoginRateLimiter;
 import com.jalanbukti.shared.exception.BusinessException;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
@@ -28,16 +29,19 @@ public class AuthController {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final LoginRateLimiter rateLimiter;
     private final boolean secureCookie;
 
     public AuthController(
             UserRepository userRepository,
             PasswordEncoder passwordEncoder,
             JwtService jwtService,
+            LoginRateLimiter rateLimiter,
             @Value("${app.cookie.secure:false}") boolean secureCookie) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
+        this.rateLimiter = rateLimiter;
         this.secureCookie = secureCookie;
     }
 
@@ -46,7 +50,10 @@ public class AuthController {
             @Valid @RequestBody LoginRequest request,
             HttpServletResponse response) {
 
-        User user = userRepository.findByEmailIgnoreCase(request.email().trim())
+        String normalizedEmail = request.email().trim().toLowerCase();
+        rateLimiter.checkAllowed(normalizedEmail);
+
+        User user = userRepository.findByEmailIgnoreCase(normalizedEmail)
                 .filter(User::isActive)
                 .orElseThrow(() -> new BusinessException(
                         HttpStatus.UNAUTHORIZED,

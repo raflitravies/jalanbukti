@@ -76,6 +76,13 @@ public class EvidenceService {
 
         try {
             byte[] bytes = file.getBytes();
+            if (!hasValidMagicBytes(bytes, contentType)) {
+                throw new BusinessException(
+                        HttpStatus.UNSUPPORTED_MEDIA_TYPE,
+                        "INVALID_FILE_SIGNATURE",
+                        "Isi file tidak sesuai dengan format JPG, PNG, atau PDF yang diizinkan."
+                );
+            }
             String checksum = sha256Hex(bytes);
 
             String ext = switch (contentType) {
@@ -166,4 +173,19 @@ public class EvidenceService {
     }
 
     public record LoadedEvidenceFile(String fileName, String contentType, byte[] bytes) {}
+
+    private boolean hasValidMagicBytes(byte[] bytes, String contentType) {
+        if (bytes.length < 4) return false;
+        return switch (contentType) {
+            case "image/jpeg", "image/jpg" ->
+                    (bytes[0] & 0xFF) == 0xFF && (bytes[1] & 0xFF) == 0xD8 && (bytes[2] & 0xFF) == 0xFF;
+            case "image/png" ->
+                    bytes.length >= 8 &&
+                            (bytes[0] & 0xFF) == 0x89 && bytes[1] == 0x50 && bytes[2] == 0x4E && bytes[3] == 0x47;
+            case "application/pdf" ->
+                    bytes[0] == 0x25 && bytes[1] == 0x50 && bytes[2] == 0x44 && bytes[3] == 0x46;
+            default -> false;
+        };
+    }
+
 }
