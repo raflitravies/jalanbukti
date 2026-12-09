@@ -1,0 +1,86 @@
+package com.jalanbukti.casework.api;
+
+import com.jalanbukti.casework.domain.*;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+
+public final class CitizenCaseDtos {
+
+    private CitizenCaseDtos() {}
+
+    public record CreateCaseRequest(
+            @NotNull UUID projectId,
+            @NotNull UUID workItemId,
+            @NotBlank @Size(max = 200) String title,
+            @NotBlank String description
+    ) {}
+
+    public record AdditionalInfoRequest(
+            @NotBlank String responseText
+    ) {}
+
+    public record CaseSummaryDto(
+            UUID id,
+            String caseNumber,
+            UUID projectId,
+            UUID workItemId,
+            String title,
+            String description,
+            CaseStatus status,
+            PublicationStatus publicationStatus,
+            ClosureOutcome outcome,
+            String closureReason,
+            Instant createdAt,
+            Instant updatedAt,
+            Instant closedAt
+    ) {
+        public static CaseSummaryDto from(CaseEntity c) {
+            return new CaseSummaryDto(
+                    c.getId(),
+                    c.getCaseNumber(),
+                    c.getProjectId(),
+                    c.getWorkItemId(),
+                    c.getTitle(),
+                    c.getDescription(),
+                    c.getStatus(),
+                    c.getPublicationStatus(),
+                    c.getOutcome(),
+                    c.getClosureReason(),
+                    c.getCreatedAt(),
+                    c.getUpdatedAt(),
+                    c.getClosedAt()
+            );
+        }
+    }
+
+    public record InfoRequestDto(
+            UUID id,
+            String requestText,
+            String responseText,
+            String status,
+            Instant requestedAt,
+            Instant respondedAt
+    ) {
+        public static InfoRequestDto from(InformationRequest ir) {
+            return new InfoRequestDto(
+                    ir.getId(),
+                    ir.getRequestText(),
+                    ir.getResponseText(),
+                    ir.getStatus(),
+                    ir.getRequestedAt(),
+                    ir.getRespondedAt()
+            );
+        }
+    }
+
+    public record CitizenCaseDetailResponse(
+            CaseSummaryDto caseInfo,
+            List<InfoRequestDto> informationRequests,
+            List<CaseEvent> events
+    ) {}
+}

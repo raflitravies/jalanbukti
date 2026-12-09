@@ -1,0 +1,351 @@
+package com.jalanbukti.review.api;
+
+import com.jalanbukti.casework.api.CitizenCaseDtos.CaseSummaryDto;
+import com.jalanbukti.casework.api.CitizenCaseDtos.InfoRequestDto;
+import com.jalanbukti.casework.domain.*;
+import com.jalanbukti.evidence.domain.Evidence;
+import com.jalanbukti.evidence.domain.EvidenceRepository;
+import com.jalanbukti.identity.infrastructure.AuthenticatedUser;
+import com.jalanbukti.resolution.domain.InstitutionResponseRepository;
+import com.jalanbukti.resolution.domain.ResolutionRepository;
+import com.jalanbukti.review.api.ReviewerDtos.*;
+import com.jalanbukti.review.domain.*;
+import com.jalanbukti.shared.exception.BusinessException;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.UUID;
+
+@RestController
+@RequestMapping("/api/v1/review")
+public class ReviewerController {
+
+    private final CaseRepository caseRepository;
+    private final CaseEventRepository eventRepository;
+    private final InformationRequestRepository infoRequestRepository;
+    private final EvidenceRepository evidenceRepository;
+    private final InstitutionResponseRepository institutionResponseRepository;
+    private final ReviewRepository reviewRepository;
+    private final ResolutionRepository resolutionRepository;
+    private final PublicationDecisionRepository pubDecisionRepository;
+
+    public ReviewerController(
+            CaseRepository caseRepository,
+            CaseEventRepository eventRepository,
+            InformationRequestRepository infoRequestRepository,
+            EvidenceRepository evidenceRepository,
+            InstitutionResponseRepository institutionResponseRepository,
+            ReviewRepository reviewRepository,
+            ResolutionRepository resolutionRepository,
+            PublicationDecisionRepository pubDecisionRepository) {
+        this.caseRepository = caseRepository;
+        this.eventRepository = eventRepository;
+        this.infoRequestRepository = infoRequestRepository;
+        this.evidenceRepository = evidenceRepository;
+        this.institutionResponseRepository = institutionResponseRepository;
+        this.reviewRepository = reviewRepository;
+        this.resolutionRepository = resolutionRepository;
+        this.pubDecisionRepository = pubDecisionRepository;
+    }
+
+    @GetMapping("/cases")
+    public List<CaseSummaryDto> listReviewQueue() {
+        return caseRepository.findAllByOrderByCreatedAtDesc()
+                .stream()
+                .map(CaseSummaryDto::from)
+                .toList();
+    }
+
+    @GetMapping("/cases/{id}")
+    public FullCaseWorkspaceResponse getReviewCaseDetail(@PathVariable UUID id) {
+        CaseEntity c = findCase(id);
+        var infoReqs = infoRequestRepository.findAllByCaseIdOrderByRequestedAtAsc(id)
+                .stream()
+                .map(ir -> new InformationRequestView(InfoRequestDto.from(ir)))
+                .toList();
+
+        return new FullCaseWorkspaceResponse(
+                CaseSummaryDto.from(c),
+                evidenceRepository.findAllByCaseIdOrderBySubmittedAtAsc(id),
+                infoReqs,
+                institutionResponseRepository.findAllByCaseIdOrderBySubmittedAtAsc(id),
+                reviewRepository.findAllByCaseIdOrderByCreatedAtAsc(id),
+                resolutionRepository.findAllByCaseIdOrderBySubmittedAtAsc(id),
+                eventRepository.findAllByCaseIdOrderByCreatedAtAsc(id)
+        );
+    }
+
+    @PostMapping("/cases/{id}/screen")
+    @Transactional
+    public CaseSummaryDto screenCase(
+            @AuthenticationPrincipal AuthenticatedUser reviewer,
+            @PathVariable UUID id,
+            @Valid @RequestBody ScreenRequest req) {
+
+        CaseEntity c = findCase(id);
+        if (c.getStatus() != CaseStatus.SCREENING) {
+            throw new BusinessException(HttpStatus.CONFLICT, "INVALID_CASE_TRANSITION", "Screening hanya dilakukan pada status SCREENING.");
+        }
+
+        reviewRepository.save(new Review(
+                c.getId(),
+                reviewer.id(),
+                "Screening awal kelengkapan dan relevansi laporan.",
+                req.notes().trim(),
+                req.moveToReview() ? "Lanjut pemeriksaan internal" : "Menunggu penerusan ke institusi"
+        ));
+
+        CaseStatus prev = c.getStatus();
+        if (req.moveToReview()) {
+            c.transitionTo(CaseStatus.IN_REVIEW);
+            caseRepository.save(c);
+        }
+
+        eventRepository.save(new CaseEvent(
+                c.getId(),
+                reviewer.id(),
+                "CASE_SCREENED",
+                "Reviewer menyelesaikan screening dokumentasi awal.",
+                prev,
+                c.getStatus(),
+                Visibility.PUBLIC
+        ));
+
+        return CaseSummaryDto.from(c);
+    }
+
+    @PostMapping("/cases/{id}/request-information")
+    @Transactional
+    public CaseSummaryDto requestInformation(
+            @AuthenticationPrincipal AuthenticatedUser reviewer,
+            @PathVariable UUID id,
+            @Valid @RequestBody RequestInfoPayload req) {
+
+        CaseEntity c = findCase(id);
+        CaseStatus prev = c.getStatus();
+        c.transitionTo(CaseStatus.NEEDS_INFO);
+        caseRepository.save(c);
+
+        infoRequestRepository.save(new InformationRequest(c.getId(), reviewer.id(), req.requestText().trim()));
+
+        eventRepository.save(new CaseEvent(
+                c.getId(),
+                reviewer.id(),
+                "INFORMATION_REQUESTED",
+                "Reviewer meminta informasi tambahan kepada pelapor.",
+                prev,
+                CaseStatus.NEEDS_INFO,
+                Visibility.PUBLIC
+        ));
+
+        return CaseSummaryDto.from(c);
+    }
+
+    @PostMapping("/cases/{id}/forward")
+    @Transactional
+    public CaseSummaryDto forwardToInstitution(
+            @AuthenticationPrincipal AuthenticatedUser reviewer,
+            @PathVariable UUID id,
+            @Valid @RequestBody ForwardPayload req) {
+
+        CaseEntity c = findCase(id);
+        if (c.getStatus() != CaseStatus.SCREENING) {
+            throw new BusinessException(HttpStatus.CONFLICT, "INVALID_CASE_TRANSITION", "Kasus hanya dapat diteruskan ke institusi dari status SCREENING.");
+        }
+
+        CaseStatus prev = c.getStatus();
+        c.transitionTo(CaseStatus.WAITING_INSTITUTION);
+        caseRepository.save(c);
+
+        reviewRepository.save(new Review(
+                c.getId(),
+                reviewer.id(),
+                "Penerusan laporan ke institusi penanggung jawab.",
+                req.notes().trim(),
+                "Menunggu tanggapan institusi"
+        ));
+
+        eventRepository.save(new CaseEvent(
+                c.getId(),
+                reviewer.id(),
+                "CASE_FORWARDED",
+                "Laporan lolos screening dokumentasi dan diteruskan ke institusi terkait.",
+                prev,
+                CaseStatus.WAITING_INSTITUTION,
+                Visibility.PUBLIC
+        ));
+
+        return CaseSummaryDto.from(c);
+    }
+
+    @PostMapping("/cases/{id}/assessment")
+    @Transactional
+    public Review recordAssessment(
+            @AuthenticationPrincipal AuthenticatedUser reviewer,
+            @PathVariable UUID id,
+            @Valid @RequestBody AssessmentPayload req) {
+
+        CaseEntity c = findCase(id);
+        if (c.getStatus() != CaseStatus.IN_REVIEW) {
+            throw new BusinessException(HttpStatus.CONFLICT, "INVALID_CASE_TRANSITION", "Penilaian hanya dapat dicatat pada status IN_REVIEW.");
+        }
+
+        Review review = new Review(
+                c.getId(),
+                reviewer.id(),
+                req.assessment().trim(),
+                req.findings().trim(),
+                req.recommendation() != null ? req.recommendation().trim() : null
+        );
+        reviewRepository.save(review);
+
+        eventRepository.save(new CaseEvent(
+                c.getId(),
+                reviewer.id(),
+                "REVIEW_RECORDED",
+                "Reviewer mencatat hasil pemeriksaan dokumentasi.",
+                c.getStatus(),
+                c.getStatus(),
+                Visibility.PRIVATE
+        ));
+
+        return review;
+    }
+
+    @PostMapping("/cases/{id}/request-correction")
+    @Transactional
+    public CaseSummaryDto requestCorrection(
+            @AuthenticationPrincipal AuthenticatedUser reviewer,
+            @PathVariable UUID id,
+            @Valid @RequestBody RequestCorrectionPayload req) {
+
+        CaseEntity c = findCase(id);
+        if (c.getStatus() != CaseStatus.IN_REVIEW) {
+            throw new BusinessException(HttpStatus.CONFLICT, "INVALID_CASE_TRANSITION", "Permintaan tindakan korektif hanya diizinkan dari status IN_REVIEW.");
+        }
+
+        CaseStatus prev = c.getStatus();
+        c.transitionTo(CaseStatus.CORRECTION);
+        caseRepository.save(c);
+
+        reviewRepository.save(new Review(
+                c.getId(),
+                reviewer.id(),
+                "Permintaan tindak lanjut korektif kepada institusi.",
+                req.reason().trim(),
+                "Menunggu tindakan korektif dan bukti tindak lanjut dari institusi"
+        ));
+
+        eventRepository.save(new CaseEvent(
+                c.getId(),
+                reviewer.id(),
+                "CORRECTION_REQUESTED",
+                "Reviewer meminta tindakan korektif: " + req.reason().trim(),
+                prev,
+                CaseStatus.CORRECTION,
+                Visibility.PUBLIC
+        ));
+
+        return CaseSummaryDto.from(c);
+    }
+
+    @PostMapping("/cases/{id}/publication-decision")
+    @Transactional
+    public CaseSummaryDto decideCasePublication(
+            @AuthenticationPrincipal AuthenticatedUser reviewer,
+            @PathVariable UUID id,
+            @Valid @RequestBody PublicationDecisionPayload req) {
+
+        CaseEntity c = findCase(id);
+        c.setPublicationStatus(req.decision());
+        caseRepository.save(c);
+
+        pubDecisionRepository.save(new PublicationDecision(
+                reviewer.id(),
+                "CASE",
+                c.getId(),
+                req.decision(),
+                req.reason().trim()
+        ));
+
+        eventRepository.save(new CaseEvent(
+                c.getId(),
+                reviewer.id(),
+                "CASE_PUBLICATION_" + req.decision().name(),
+                "Status publikasi kasus ditetapkan menjadi " + req.decision().name() + ".",
+                null,
+                null,
+                Visibility.PRIVATE
+        ));
+
+        return CaseSummaryDto.from(c);
+    }
+
+    @PostMapping("/evidence/{id}/publication-decision")
+    @Transactional
+    public Evidence decideEvidencePublication(
+            @AuthenticationPrincipal AuthenticatedUser reviewer,
+            @PathVariable UUID id,
+            @Valid @RequestBody PublicationDecisionPayload req) {
+
+        Evidence ev = evidenceRepository.findById(id)
+                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "EVIDENCE_NOT_FOUND", "Bukti tidak ditemukan."));
+
+        ev.decidePublication(req.decision());
+        evidenceRepository.save(ev);
+
+        pubDecisionRepository.save(new PublicationDecision(
+                reviewer.id(),
+                "EVIDENCE",
+                ev.getId(),
+                req.decision(),
+                req.reason().trim()
+        ));
+
+        eventRepository.save(new CaseEvent(
+                ev.getCaseId(),
+                reviewer.id(),
+                "EVIDENCE_PUBLICATION_" + req.decision().name(),
+                "Status publikasi bukti (" + ev.getFileName() + ") ditetapkan menjadi " + req.decision().name() + ".",
+                null,
+                null,
+                Visibility.PRIVATE
+        ));
+
+        return ev;
+    }
+
+    @PostMapping("/cases/{id}/close")
+    @Transactional
+    public CaseSummaryDto closeCase(
+            @AuthenticationPrincipal AuthenticatedUser reviewer,
+            @PathVariable UUID id,
+            @Valid @RequestBody CloseCasePayload req) {
+
+        CaseEntity c = findCase(id);
+        CaseStatus prev = c.getStatus();
+        c.closeCase(req.outcome(), req.closureReason().trim());
+        caseRepository.save(c);
+
+        eventRepository.save(new CaseEvent(
+                c.getId(),
+                reviewer.id(),
+                "CASE_CLOSED",
+                "Kasus ditutup dengan hasil: " + req.outcome().name() + ".",
+                prev,
+                CaseStatus.CLOSED,
+                Visibility.PUBLIC
+        ));
+
+        return CaseSummaryDto.from(c);
+    }
+
+    private CaseEntity findCase(UUID id) {
+        return caseRepository.findById(id)
+                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "CASE_NOT_FOUND", "Kasus tidak ditemukan."));
+    }
+}
