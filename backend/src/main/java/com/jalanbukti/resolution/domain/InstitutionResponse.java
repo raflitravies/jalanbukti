@@ -1,0 +1,55 @@
+package com.jalanbukti.resolution.domain;
+
+import com.jalanbukti.casework.domain.PublicationStatus;
+import com.jalanbukti.casework.domain.Visibility;
+import jakarta.persistence.*;
+import java.time.Instant;
+import java.util.UUID;
+
+@Entity
+@Table(name = "institution_responses")
+public class InstitutionResponse {
+
+    @Id
+    private UUID id;
+
+    @Column(name = "case_id", nullable = false)
+    private UUID caseId;
+
+    @Column(name = "institution_user_id", nullable = false)
+    private UUID institutionUserId;
+
+    @Column(name = "response_text", nullable = false, columnDefinition = "TEXT")
+    private String responseText;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private Visibility visibility;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "publication_status", nullable = false, length = 30)
+    private PublicationStatus publicationStatus;
+
+    @Column(name = "submitted_at", nullable = false, updatable = false)
+    private Instant submittedAt;
+
+    protected InstitutionResponse() {}
+
+    public InstitutionResponse(UUID caseId, UUID institutionUserId, String responseText) {
+        this.id = UUID.randomUUID();
+        this.caseId = caseId;
+        this.institutionUserId = institutionUserId;
+        this.responseText = responseText;
+        this.visibility = Visibility.PUBLIC;
+        this.publicationStatus = PublicationStatus.APPROVED;
+        this.submittedAt = Instant.now();
+    }
+
+    public UUID getId() { return id; }
+    public UUID getCaseId() { return caseId; }
+    public UUID getInstitutionUserId() { return institutionUserId; }
+    public String getResponseText() { return responseText; }
+    public Visibility getVisibility() { return visibility; }
+    public PublicationStatus getPublicationStatus() { return publicationStatus; }
+    public Instant getSubmittedAt() { return submittedAt; }
+}

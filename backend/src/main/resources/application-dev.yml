@@ -1,0 +1,9 @@
+spring:
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/jalanbukti}
+    username: ${SPRING_DATASOURCE_USERNAME:jalanbukti}
+    password: ${SPRING_DATASOURCE_PASSWORD:local_dev_password}
+
+app:
+  jwt:
+    secret: ${JWT_SECRET:dev_only_super_secret_key_change_in_prod_minimum_32_chars_long}
