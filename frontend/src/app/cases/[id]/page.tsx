@@ -1,198 +1,201 @@
 "use client";
 
-import Link from "next/link";
-import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { apiFetch } from "@/lib/api";
+import { use } from "react";
+import { RoleGuard } from "@/components/role-guard";
+import { citizenApi, ApiError } from "@/lib/api";
+import type { CitizenCaseDetailResponse } from "@/types/api";
 import {
-    CASE_STATUS_BADGE,
-    CASE_STATUS_LABEL,
-    OUTCOME_LABEL,
-    formatDateTime,
-} from "@/lib/labels";
-import { PublicCaseDetailResponse } from "@/types/jalanbukti";
+  Button,
+  Card,
+  ErrorBanner,
+  Icon,
+  LoadingState,
+  PageHeader,
+  SuccessBanner,
+  textareaClass,
+} from "@/components/ui";
+import { CaseStatusBadge, OutcomeBadge } from "@/components/badges";
+import { formatDateTime } from "@/lib/format";
 
-export default function PublicCaseDetailPage() {
-    const params = useParams<{ id: string }>();
-    const [data, setData] = useState<PublicCaseDetailResponse | null>(null);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState<string | null>(null);
+const EVENT_ICON: Record<string, string> = {
+  CASE_SUBMITTED: "flag",
+  CASE_SCREENED: "fact_check",
+  CASE_FORWARDED: "send",
+  INFORMATION_REQUESTED: "help",
+  ADDITIONAL_INFO_SUBMITTED: "edit_note",
+  INSTITUTION_RESPONDED: "account_balance",
+  CORRECTION_REQUESTED: "build",
+  CORRECTIVE_ACTION_SUBMITTED: "handyman",
+  CASE_CLOSED: "task_alt",
+};
 
-    useEffect(() => {
-        if (!params?.id) return;
-        apiFetch<PublicCaseDetailResponse>(`/api/v1/public/cases/${params.id}`)
-            .then(setData)
-            .catch((err) => setError(err.message))
-            .finally(() => setLoading(false));
-    }, [params?.id]);
+function CitizenCaseDetail({ id }: { id: string }) {
+  const [data, setData] = useState<CitizenCaseDetailResponse | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [answer, setAnswer] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [justAnswered, setJustAnswered] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [uploadMsg, setUploadMsg] = useState<string | null>(null);
 
-    if (loading) return <p className="text-sm text-slate-600">Memuat timeline kasus...</p>;
-    if (error || !data) {
-        return (
-            <div className="rounded-xl border border-red-200 bg-red-50 p-6 text-sm text-red-800">
-                {error || "Kasus tidak tersedia untuk publik."}
-            </div>
-        );
+  function load() {
+    citizenApi
+      .getCase(id)
+      .then(setData)
+      .catch((e) => setError(e.message ?? "Kasus tidak ditemukan."));
+  }
+
+  useEffect(load, [id]);
+
+  async function handleAnswer() {
+    if (!answer.trim()) return;
+    setSubmitting(true);
+    setError(null);
+    try {
+      await citizenApi.submitAdditionalInfo(id, answer.trim());
+      setJustAnswered(true);
+      setAnswer("");
+      load();
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : "Gagal mengirim jawaban.");
+    } finally {
+      setSubmitting(false);
     }
+  }
 
-    const { caseInfo, closureReason, evidences, institutionResponses, resolutions, timeline } = data;
+  async function handleUpload(file: File) {
+    setUploading(true);
+    setUploadMsg(null);
+    try {
+      await citizenApi.uploadEvidence(id, file);
+      setUploadMsg("Bukti tambahan berhasil diunggah.");
+      load();
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : "Gagal mengunggah bukti.");
+    } finally {
+      setUploading(false);
+    }
+  }
 
-    return (
-        <div className="space-y-8">
-            <Link
-                href={`/projects/${caseInfo.projectId}`}
-                className="text-xs font-semibold text-blue-900 hover:underline"
-            >
-                ← Kembali ke Detail Proyek
-            </Link>
+  if (error && !data) return <ErrorBanner message={error} />;
+  if (!data) return <LoadingState label="Memuat detail kasus..." />;
 
-            {/* Case Header */}
-            <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-                <div className="flex flex-wrap items-center gap-2">
-          <span className="rounded bg-blue-900 px-2.5 py-0.5 text-xs font-bold text-white">
+  const { caseInfo, informationRequests, events } = data;
+  const pendingRequest = informationRequests.find((r) => r.status === "PENDING");
+
+  return (
+    <div className="flex flex-col gap-6 max-w-6xl mx-auto">
+      <div className="flex flex-col gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
+          <span className="font-mono text-mono-md text-light-on-surface-variant tabular-nums">
             {caseInfo.caseNumber}
           </span>
-                    <span className="rounded bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
-            {caseInfo.workItemCode} — {caseInfo.workItemName}
-          </span>
-                    <span
-                        className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
-                            CASE_STATUS_BADGE[caseInfo.status]
-                        }`}
-                    >
-            {CASE_STATUS_LABEL[caseInfo.status]}
-          </span>
-                    <span className="rounded border border-amber-300 bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-900">
-            {caseInfo.dataLabel}
-          </span>
-                </div>
-
-                <h1 className="mt-3 text-2xl font-bold text-slate-900">{caseInfo.title}</h1>
-                <p className="mt-2 text-sm leading-relaxed text-slate-700">{caseInfo.description}</p>
-
-                {caseInfo.outcome && (
-                    <div className="mt-5 rounded-lg border border-emerald-200 bg-emerald-50 p-4">
-                        <p className="text-xs font-bold uppercase tracking-wider text-emerald-900">
-                            Hasil Penutupan Kasus: {OUTCOME_LABEL[caseInfo.outcome]}
-                        </p>
-                        {closureReason && (
-                            <p className="mt-1 text-sm text-emerald-950">{closureReason}</p>
-                        )}
-                    </div>
-                )}
-            </section>
-
-            {/* Main Accountability Timeline */}
-            <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-                <h2 className="text-lg font-bold text-slate-900">
-                    Public Accountability Timeline
-                </h2>
-                <p className="mt-1 text-xs text-slate-500">
-                    Jejak peristiwa yang telah diverifikasi kelayakan publikasinya (identitas pribadi pelapor disamarkan).
-                </p>
-
-                <ol className="relative mt-6 border-l-2 border-blue-900/20 ml-3 space-y-6">
-                    {timeline.map((ev) => (
-                        <li key={ev.id} className="ml-6">
-                            <span className="absolute -left-2 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-blue-900 ring-4 ring-white" />
-                            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                                <time className="font-semibold text-slate-700">
-                                    {formatDateTime(ev.createdAt)}
-                                </time>
-                                <span>•</span>
-                                <span className="rounded bg-slate-100 px-2 py-0.5 font-semibold text-slate-700">
-                  {ev.actorRole}
-                </span>
-                                {ev.newStatus && (
-                                    <span className="text-blue-900 font-medium">
-                    → {CASE_STATUS_LABEL[ev.newStatus as keyof typeof CASE_STATUS_LABEL] || ev.newStatus}
-                  </span>
-                                )}
-                            </div>
-                            <p className="mt-1 text-sm font-medium text-slate-900">{ev.description}</p>
-                        </li>
-                    ))}
-                </ol>
-            </section>
-
-            {/* Approved Evidences, Institutional Responses, & Resolutions */}
-            <div className="grid gap-6 md:grid-cols-2">
-                <section className="rounded-xl border border-slate-200 bg-white p-6">
-                    <h2 className="text-base font-bold text-slate-900">
-                        Bukti Terpublikasi ({evidences.length})
-                    </h2>
-                    {evidences.length === 0 ? (
-                        <p className="mt-3 text-xs text-slate-500">
-                            Belum ada lampiran file bukti yang disetujui untuk ditampilkan publik.
-                        </p>
-                    ) : (
-                        <ul className="mt-3 space-y-3">
-                            {evidences.map((ev) => (
-                                <li key={ev.id} className="rounded-lg border border-slate-200 p-3 text-xs">
-                                    <div className="flex items-center justify-between gap-2">
-                                        <span className="font-bold text-slate-900">{ev.fileName}</span>
-                                        <span className="rounded bg-slate-100 px-2 py-0.5 text-[11px] font-medium">
-                      {ev.evidenceSource}
-                    </span>
-                                    </div>
-                                    {ev.description && <p className="mt-1 text-slate-600">{ev.description}</p>}
-                                    <p className="mt-1 font-mono text-[11px] text-slate-400">
-                                        SHA-256: {ev.checksum.slice(0, 20)}...
-                                    </p>
-                                    <a
-                                        href={`/api/v1/cases/${caseInfo.id}/evidence/${ev.id}/file`}
-                                        target="_blank"
-                                        rel="noreferrer"
-                                        className="mt-2 inline-block font-semibold text-blue-900 hover:underline"
-                                    >
-                                        Buka / Unduh Bukti →
-                                    </a>
-                                </li>
-                            ))}
-                        </ul>
-                    )}
-                </section>
-
-                <section className="space-y-6">
-                    <div className="rounded-xl border border-slate-200 bg-white p-6">
-                        <h2 className="text-base font-bold text-slate-900">
-                            Tanggapan Institusi ({institutionResponses.length})
-                        </h2>
-                        {institutionResponses.length === 0 ? (
-                            <p className="mt-3 text-xs text-slate-500">Belum ada tanggapan terpublikasi.</p>
-                        ) : (
-                            <div className="mt-3 space-y-3">
-                                {institutionResponses.map((r) => (
-                                    <div key={r.id} className="rounded-lg bg-blue-50/60 p-3.5 text-sm">
-                                        <span className="text-[11px] font-bold text-blue-900">{r.dataLabel}</span>
-                                        <p className="mt-1 text-slate-800">{r.responseText}</p>
-                                        <p className="mt-1 text-xs text-slate-500">{formatDateTime(r.submittedAt)}</p>
-                                    </div>
-                                ))}
-                            </div>
-                        )}
-                    </div>
-
-                    <div className="rounded-xl border border-slate-200 bg-white p-6">
-                        <h2 className="text-base font-bold text-slate-900">
-                            Tindak Lanjut Korektif ({resolutions.length})
-                        </h2>
-                        {resolutions.length === 0 ? (
-                            <p className="mt-3 text-xs text-slate-500">Belum ada catatan tindak lanjut.</p>
-                        ) : (
-                            <div className="mt-3 space-y-3">
-                                {resolutions.map((res) => (
-                                    <div key={res.id} className="rounded-lg bg-emerald-50/70 p-3.5 text-sm">
-                                        <span className="text-[11px] font-bold text-emerald-900">{res.dataLabel}</span>
-                                        <p className="mt-1 text-slate-800">{res.description}</p>
-                                        <p className="mt-1 text-xs text-slate-500">{formatDateTime(res.submittedAt)}</p>
-                                    </div>
-                                ))}
-                            </div>
-                        )}
-                    </div>
-                </section>
-            </div>
+          <CaseStatusBadge status={caseInfo.status} />
+          {caseInfo.outcome && <OutcomeBadge outcome={caseInfo.outcome} />}
         </div>
-    );
+        <PageHeader title={caseInfo.title} subtitle={caseInfo.description} />
+      </div>
+
+      {error && <ErrorBanner message={error} />}
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      {/* ============ RIGHT: sticky action panel ============ */}
+      <aside className="order-1 lg:order-2 lg:col-span-5 flex flex-col gap-5 lg:sticky lg:top-8">
+      {caseInfo.status === "NEEDS_INFO" && pendingRequest && (
+        <Card className="flex flex-col gap-3 border-status-amber-text">
+          <div className="flex items-start gap-2">
+            <Icon name="help" className="text-title-md text-status-amber-text shrink-0" />
+            <div>
+              <p className="font-label text-label-md text-status-amber-text">
+                Reviewer Meminta Informasi Tambahan
+              </p>
+              <p className="font-body text-body-md text-charcoal">{pendingRequest.requestText}</p>
+            </div>
+          </div>
+
+          {justAnswered ? (
+            <SuccessBanner message="Jawaban Anda berhasil dikirim. Kasus akan ditinjau kembali oleh reviewer." />
+          ) : (
+            <div className="flex flex-col gap-3">
+              <textarea
+                value={answer}
+                onChange={(e) => setAnswer(e.target.value)}
+                placeholder="Tuliskan informasi tambahan yang diminta..."
+                rows={3}
+                className={textareaClass}
+              />
+              <Button
+                icon="send"
+                disabled={!answer.trim() || submitting}
+                onClick={handleAnswer}
+              >
+                {submitting ? "Mengirim..." : "Kirim Jawaban"}
+              </Button>
+            </div>
+          )}
+        </Card>
+      )}
+
+      <Card className="flex flex-col gap-3">
+        <div className="flex items-center justify-between">
+          <h2 className="font-title text-title-md text-navy">Unggah Bukti Tambahan</h2>
+        </div>
+        {uploadMsg && <SuccessBanner message={uploadMsg} />}
+        <label className="rounded-lg border-2 border-dashed border-teal bg-light-secondary-container/40 p-4 flex flex-col items-center text-center gap-2 cursor-pointer">
+          <Icon name="upload" className="text-headline-sm text-teal" />
+          <span className="font-body text-body-sm text-charcoal">
+            {uploading ? "Mengunggah..." : "Pilih foto atau dokumen (JPG, PNG, PDF, maks 5MB)"}
+          </span>
+          <input
+            type="file"
+            accept="image/jpeg,image/png,application/pdf"
+            className="hidden"
+            disabled={uploading}
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) handleUpload(f);
+              e.target.value = "";
+            }}
+          />
+        </label>
+      </Card>
+      </aside>
+
+      {/* ============ LEFT: timeline ============ */}
+      <div className="order-2 lg:order-1 lg:col-span-7 flex flex-col gap-6 min-w-0">
+      <section className="flex flex-col gap-3">
+        <h2 className="font-headline text-headline-sm text-navy">Linimasa Kasus</h2>
+        <ol className="flex flex-col">
+          {events.map((ev, i) => (
+            <li key={ev.id} className="flex gap-3">
+              <div className="flex flex-col items-center">
+                <span className="w-9 h-9 rounded-full bg-status-teal-bg text-status-teal-text flex items-center justify-center shrink-0">
+                  <Icon name={EVENT_ICON[ev.eventType] ?? "circle"} className="text-title-md" />
+                </span>
+                {i < events.length - 1 && <span className="w-px flex-1 bg-light-outline" />}
+              </div>
+              <div className="pb-6 min-w-0">
+                <p className="font-title text-title-md text-navy">{ev.description}</p>
+                <p className="font-body text-body-sm text-light-on-surface-variant">
+                  {formatDateTime(ev.createdAt)}
+                </p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </section>
+      </div>
+      </div>
+    </div>
+  );
+}
+
+export default function CaseDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = use(params);
+  return (
+    <RoleGuard allow={["CITIZEN"]}>
+      <CitizenCaseDetail id={id} />
+    </RoleGuard>
+  );
 }

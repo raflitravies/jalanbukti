@@ -1,61 +1,86 @@
 "use client";
 
-import Link from "next/link";
-import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { apiFetch } from "@/lib/api";
-import { WorkItemDetailResponse } from "@/types/jalanbukti";
+import { use } from "react";
+import Link from "next/link";
+import { publicApi } from "@/lib/api";
+import type { WorkItemDetailResponse } from "@/types/api";
+import { PublicNav } from "@/components/public-nav";
+import { Card, ErrorBanner, Icon, LoadingState, LinkButton, PageHeader } from "@/components/ui";
 
-export default function WorkItemDetailPage() {
-    const params = useParams<{ id: string }>();
-    const [data, setData] = useState<WorkItemDetailResponse | null>(null);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState<string | null>(null);
+export default function WorkItemDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = use(params);
+  const [data, setData] = useState<WorkItemDetailResponse | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
-    useEffect(() => {
-        if (!params?.id) return;
-        apiFetch<WorkItemDetailResponse>(`/api/v1/work-items/${params.id}`)
-            .then(setData)
-            .catch((err) => setError(err.message))
-            .finally(() => setLoading(false));
-    }, [params?.id]);
+  useEffect(() => {
+    publicApi
+      .getWorkItem(id)
+      .then(setData)
+      .catch((e) => setError(e.message ?? "Item pekerjaan tidak ditemukan."));
+  }, [id]);
 
-    if (loading) return <p className="text-sm text-slate-600">Memuat item pekerjaan...</p>;
-    if (error || !data) return <p className="text-sm text-red-600">{error || "Item tidak ditemukan."}</p>;
-
-    const { workItem, project } = data;
-
+  if (error) {
     return (
-        <div className="space-y-6">
-            <Link
-                href={`/projects/${project.id}`}
-                className="text-xs font-semibold text-blue-900 hover:underline"
-            >
-                ← Kembali ke {project.name}
-            </Link>
-
-            <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-                <div className="flex items-center gap-2">
-          <span className="rounded bg-blue-900 px-2.5 py-0.5 text-xs font-bold text-white">
-            {workItem.code}
-          </span>
-                    <span className="text-xs text-slate-500">Proyek: {project.projectCode}</span>
-                </div>
-
-                <h1 className="mt-3 text-2xl font-bold text-slate-900">{workItem.name}</h1>
-                <p className="mt-2 text-sm text-slate-600">{workItem.description}</p>
-
-                <div className="mt-5 grid gap-4 rounded-lg bg-slate-50 p-4 text-sm sm:grid-cols-2">
-                    <div>
-                        <span className="text-xs text-slate-500">Lokasi Segmen</span>
-                        <p className="font-semibold text-slate-900">{workItem.locationDescription}</p>
-                    </div>
-                    <div>
-                        <span className="text-xs text-slate-500">Lingkup Rencana (Simulasi)</span>
-                        <p className="font-semibold text-slate-900">{workItem.plannedScope}</p>
-                    </div>
-                </div>
-            </div>
-        </div>
+      <div className="min-h-screen bg-light-surface">
+        <PublicNav />
+        <main className="max-w-3xl mx-auto px-5 py-8">
+          <ErrorBanner message={error} />
+        </main>
+      </div>
     );
+  }
+
+  if (!data) {
+    return (
+      <div className="min-h-screen bg-light-surface">
+        <PublicNav />
+        <LoadingState label="Memuat item pekerjaan..." />
+      </div>
+    );
+  }
+
+  const { workItem, project } = data;
+
+  return (
+    <div className="min-h-screen bg-light-surface">
+      <PublicNav />
+      <main className="max-w-3xl mx-auto px-5 md:px-0 py-8 flex flex-col gap-6">
+        <Link
+          href={`/projects/${project.id}`}
+          className="inline-flex items-center gap-1 font-label text-label-md text-teal"
+        >
+          <Icon name="arrow_back" className="text-title-md" />
+          {project.name}
+        </Link>
+
+        <PageHeader eyebrow={workItem.code} title={workItem.name} subtitle={workItem.description} />
+
+        <Card className="flex flex-col gap-3">
+          <div className="flex items-start gap-2">
+            <Icon name="location_on" className="text-body-md text-teal shrink-0 mt-0.5" />
+            <div>
+              <p className="font-label text-label-md text-navy">Lokasi</p>
+              <p className="font-body text-body-sm text-light-on-surface-variant">
+                {workItem.locationDescription}
+              </p>
+            </div>
+          </div>
+          <div className="flex items-start gap-2 pt-3 border-t border-light-outline-variant">
+            <Icon name="checklist" className="text-body-md text-teal shrink-0 mt-0.5" />
+            <div>
+              <p className="font-label text-label-md text-navy">Lingkup Rencana</p>
+              <p className="font-body text-body-sm text-light-on-surface-variant">
+                {workItem.plannedScope}
+              </p>
+            </div>
+          </div>
+        </Card>
+
+        <LinkButton href="/login" variant="amber" icon="report">
+          Laporkan Ketidaksesuaian untuk Item Ini
+        </LinkButton>
+      </main>
+    </div>
+  );
 }

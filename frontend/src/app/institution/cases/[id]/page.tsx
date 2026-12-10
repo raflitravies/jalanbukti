@@ -1,0 +1,297 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { use } from "react";
+import { RoleGuard } from "@/components/role-guard";
+import { institutionApi, ApiError } from "@/lib/api";
+import type { FullCaseWorkspaceResponse } from "@/types/api";
+import {
+  Button,
+  Card,
+  ErrorBanner,
+  Field,
+  Icon,
+  LoadingState,
+  PageHeader,
+  SuccessBanner,
+  textareaClass,
+} from "@/components/ui";
+import { CaseStatusBadge, OutcomeBadge, PublicationBadge } from "@/components/badges";
+import { formatBytes, formatDateTime } from "@/lib/format";
+
+const EVENT_ICON: Record<string, string> = {
+  CASE_SUBMITTED: "flag",
+  CASE_SCREENED: "fact_check",
+  CASE_FORWARDED: "send",
+  INFORMATION_REQUESTED: "help",
+  ADDITIONAL_INFO_SUBMITTED: "edit_note",
+  INSTITUTION_RESPONDED: "account_balance",
+  CORRECTION_REQUESTED: "build",
+  CORRECTIVE_ACTION_SUBMITTED: "handyman",
+  CASE_CLOSED: "task_alt",
+};
+
+function InstitutionCaseDetail({ id }: { id: string }) {
+  const [data, setData] = useState<FullCaseWorkspaceResponse | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const [responseText, setResponseText] = useState("");
+  const [correctiveDescription, setCorrectiveDescription] = useState("");
+  const [followUpEvidenceId, setFollowUpEvidenceId] = useState<string | undefined>(undefined);
+
+  function load() {
+    institutionApi
+      .getCase(id)
+      .then(setData)
+      .catch((e) => setError(e.message ?? "Kasus tidak ditemukan."));
+  }
+
+  useEffect(load, [id]);
+
+  async function run<T>(action: () => Promise<T>, successMsg: string) {
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      await action();
+      setNotice(successMsg);
+      load();
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : "Terjadi kesalahan.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleUploadEvidence(file: File) {
+    setBusy(true);
+    setError(null);
+    try {
+      const ev = await institutionApi.uploadFollowUpEvidence(id, file);
+      setFollowUpEvidenceId(ev.id);
+      setNotice(`Bukti tindak lanjut "${ev.fileName}" berhasil diunggah.`);
+      load();
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : "Gagal mengunggah bukti.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (error && !data) return <ErrorBanner message={error} />;
+  if (!data) return <LoadingState label="Memuat detail kasus..." />;
+
+  const { caseInfo, evidences, institutionResponses, resolutions, events } = data;
+  const status = caseInfo.status;
+
+  return (
+    <div className="flex flex-col gap-6 max-w-6xl mx-auto">
+      <div className="flex flex-col gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
+          <span className="font-mono text-mono-md text-light-on-surface-variant tabular-nums">
+            {caseInfo.caseNumber}
+          </span>
+          <CaseStatusBadge status={status} />
+          {caseInfo.outcome && <OutcomeBadge outcome={caseInfo.outcome} />}
+        </div>
+        <PageHeader title={caseInfo.title} subtitle={caseInfo.description} />
+      </div>
+
+      {error && <ErrorBanner message={error} />}
+      {notice && <SuccessBanner message={notice} />}
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      {/* ============ RIGHT (declared first so mobile keeps actions on top): sticky action panel ============ */}
+      <aside className="order-1 lg:order-2 lg:col-span-5 flex flex-col gap-5 lg:sticky lg:top-8">
+      {status === "WAITING_INSTITUTION" && (
+        <Card className="flex flex-col gap-3">
+          <h2 className="font-headline text-headline-sm text-navy">Kirim Tanggapan Awal</h2>
+          <Field label="Tanggapan Resmi Institusi">
+            <textarea
+              rows={3}
+              value={responseText}
+              onChange={(e) => setResponseText(e.target.value)}
+              className={textareaClass}
+              placeholder="Tuliskan tanggapan resmi institusi atas laporan ini..."
+            />
+          </Field>
+          <Button
+            icon="send"
+            disabled={busy || !responseText.trim()}
+            onClick={() =>
+              run(
+                () => institutionApi.submitResponse(id, responseText.trim()),
+                "Tanggapan berhasil dikirim."
+              )
+            }
+          >
+            Kirim Tanggapan
+          </Button>
+        </Card>
+      )}
+
+      {(status === "WAITING_INSTITUTION" || status === "CORRECTION") && (
+        <Card className="flex flex-col gap-3">
+          <h2 className="font-title text-title-md text-navy">Unggah Bukti Tindak Lanjut</h2>
+          <label className="rounded-lg border-2 border-dashed border-teal bg-light-secondary-container/40 p-4 flex flex-col items-center text-center gap-2 cursor-pointer">
+            <Icon name="upload_file" className="text-headline-sm text-teal" />
+            <span className="font-body text-body-sm text-charcoal">
+              {busy ? "Mengunggah..." : "Pilih foto atau dokumen bukti perbaikan (maks 5MB)"}
+            </span>
+            <input
+              type="file"
+              accept="image/jpeg,image/png,application/pdf"
+              className="hidden"
+              disabled={busy}
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) handleUploadEvidence(f);
+                e.target.value = "";
+              }}
+            />
+          </label>
+          {followUpEvidenceId && (
+            <p className="font-body text-body-sm text-status-teal-text">
+              Bukti terakhir diunggah siap dilampirkan pada tindakan korektif di bawah.
+            </p>
+          )}
+        </Card>
+      )}
+
+      {status === "CORRECTION" && (
+        <Card className="flex flex-col gap-3">
+          <h2 className="font-headline text-headline-sm text-navy">Kirim Tindakan Korektif</h2>
+          <Field label="Uraian Tindakan Korektif">
+            <textarea
+              rows={3}
+              value={correctiveDescription}
+              onChange={(e) => setCorrectiveDescription(e.target.value)}
+              className={textareaClass}
+              placeholder="Jelaskan tindakan perbaikan yang telah dilakukan..."
+            />
+          </Field>
+          <Button
+            icon="handyman"
+            disabled={busy || !correctiveDescription.trim()}
+            onClick={() =>
+              run(
+                () =>
+                  institutionApi.submitCorrectiveAction(
+                    id,
+                    correctiveDescription.trim(),
+                    followUpEvidenceId
+                  ),
+                "Tindakan korektif berhasil dikirim."
+              )
+            }
+          >
+            Kirim Tindakan Korektif
+          </Button>
+        </Card>
+      )}
+
+      {status === "IN_REVIEW" && (
+        <Card className="flex items-center gap-3 bg-status-purple-bg border-none">
+          <Icon name="hourglass_top" className="text-title-md text-status-purple-text" />
+          <p className="font-body text-body-sm text-status-purple-text">
+            Kasus sedang dalam peninjauan ulang oleh reviewer.
+          </p>
+        </Card>
+      )}
+
+      {status === "CLOSED" && caseInfo.closureReason && (
+        <Card className="flex items-start gap-3 bg-status-green-bg border-none">
+          <Icon name="task_alt" className="text-title-md text-status-green-text shrink-0" />
+          <p className="font-body text-body-sm text-status-green-text">{caseInfo.closureReason}</p>
+        </Card>
+      )}
+      </aside>
+
+      {/* ============ LEFT: read content (evidence, history, timeline) ============ */}
+      <div className="order-2 lg:order-1 lg:col-span-7 flex flex-col gap-6 min-w-0">
+      {evidences.length > 0 && (
+        <section className="flex flex-col gap-3">
+          <h2 className="font-headline text-headline-sm text-navy">Bukti ({evidences.length})</h2>
+          {evidences.map((ev) => (
+            <Card key={ev.id} className="flex flex-col gap-2">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2 min-w-0">
+                  <Icon name="description" className="text-title-md text-teal shrink-0" />
+                  <span className="font-title text-title-md text-navy truncate">{ev.fileName}</span>
+                </div>
+                <PublicationBadge status={ev.publicationStatus} />
+              </div>
+              <div className="flex items-center justify-between font-mono text-mono-sm text-light-on-surface-variant">
+                <span>{ev.evidenceSource}</span>
+                <span>{formatBytes(ev.fileSize)}</span>
+              </div>
+            </Card>
+          ))}
+        </section>
+      )}
+
+      {institutionResponses.length > 0 && (
+        <section className="flex flex-col gap-3">
+          <h2 className="font-headline text-headline-sm text-navy">Riwayat Tanggapan</h2>
+          {institutionResponses.map((r) => (
+            <Card key={r.id} className="flex flex-col gap-1">
+              <p className="font-body text-body-md text-charcoal">{r.responseText}</p>
+              <span className="font-body text-body-sm text-light-on-surface-variant">
+                {formatDateTime(r.submittedAt)}
+              </span>
+            </Card>
+          ))}
+        </section>
+      )}
+
+      {resolutions.length > 0 && (
+        <section className="flex flex-col gap-3">
+          <h2 className="font-headline text-headline-sm text-navy">Riwayat Tindakan Korektif</h2>
+          {resolutions.map((r) => (
+            <Card key={r.id} className="flex flex-col gap-1">
+              <p className="font-body text-body-md text-charcoal">{r.description}</p>
+              <span className="font-body text-body-sm text-light-on-surface-variant">
+                {formatDateTime(r.submittedAt)}
+              </span>
+            </Card>
+          ))}
+        </section>
+      )}
+
+      <section className="flex flex-col gap-3">
+        <h2 className="font-headline text-headline-sm text-navy">Linimasa Kasus</h2>
+        <ol className="flex flex-col">
+          {events.map((ev, i) => (
+            <li key={ev.id} className="flex gap-3">
+              <div className="flex flex-col items-center">
+                <span className="w-9 h-9 rounded-full bg-status-teal-bg text-status-teal-text flex items-center justify-center shrink-0">
+                  <Icon name={EVENT_ICON[ev.eventType] ?? "circle"} className="text-title-md" />
+                </span>
+                {i < events.length - 1 && <span className="w-px flex-1 bg-light-outline" />}
+              </div>
+              <div className="pb-6 min-w-0">
+                <p className="font-title text-title-md text-navy">{ev.description}</p>
+                <p className="font-body text-body-sm text-light-on-surface-variant">
+                  {formatDateTime(ev.createdAt)}
+                </p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </section>
+      </div>
+      </div>
+    </div>
+  );
+}
+
+export default function InstitutionCasePage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = use(params);
+  return (
+    <RoleGuard allow={["INSTITUTION"]}>
+      <InstitutionCaseDetail id={id} />
+    </RoleGuard>
+  );
+}

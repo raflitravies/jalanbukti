@@ -1,85 +1,80 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
-import { apiFetch } from "@/lib/api";
-import { formatCurrency } from "@/lib/labels";
-import { ProjectSummary } from "@/types/jalanbukti";
+import Link from "next/link";
+import { publicApi } from "@/lib/api";
+import type { ProjectSummary } from "@/types/api";
+import { PublicNav } from "@/components/public-nav";
+import { Card, EmptyState, ErrorBanner, Icon, LoadingState, PageHeader } from "@/components/ui";
+import { formatCurrency, formatDate } from "@/lib/format";
 
-export default function ProjectsPage() {
-    const [projects, setProjects] = useState<ProjectSummary[]>([]);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState<string | null>(null);
+export default function ProjectListingPage() {
+  const [projects, setProjects] = useState<ProjectSummary[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
-    useEffect(() => {
-        apiFetch<ProjectSummary[]>("/api/v1/projects")
-            .then(setProjects)
-            .catch((err) => setError(err.message))
-            .finally(() => setLoading(false));
-    }, []);
+  useEffect(() => {
+    publicApi
+      .listProjects()
+      .then(setProjects)
+      .catch((e) => setError(e.message ?? "Gagal memuat daftar proyek."));
+  }, []);
 
-    if (loading) return <p className="text-sm text-slate-600">Memuat daftar proyek...</p>;
-    if (error) return <p className="text-sm text-red-600">{error}</p>;
+  return (
+    <div className="min-h-screen bg-light-surface">
+      <PublicNav />
+      <main className="max-w-6xl mx-auto px-5 md:px-10 py-8 flex flex-col gap-6">
+        <PageHeader
+          eyebrow="Transparansi Proyek"
+          title="Proyek Infrastruktur Publik"
+          subtitle="Daftar proyek yang telah dipublikasikan untuk pemantauan publik."
+        />
 
-    return (
-        <div className="space-y-6">
-            <div>
-                <h1 className="text-2xl font-bold text-slate-900">Daftar Proyek Infrastruktur</h1>
-                <p className="mt-1 text-sm text-slate-600">
-                    Pilih proyek untuk menelusuri item pekerjaan serta kasus akuntabilitas yang telah disetujui untuk publikasi.
-                </p>
-            </div>
+        {error && <ErrorBanner message={error} />}
+        {!projects && !error && <LoadingState label="Memuat daftar proyek..." />}
 
-            <div className="grid gap-5">
-                {projects.map((p) => (
-                    <div
-                        key={p.id}
-                        className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
-                    >
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                            <div className="flex items-center gap-2">
-                <span className="rounded bg-blue-900 px-2.5 py-0.5 text-xs font-bold text-white">
-                  {p.projectCode}
-                </span>
-                                <span className="rounded border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-900">
-                  {p.dataOrigin}
-                </span>
-                            </div>
-                            <span className="text-xs text-slate-500">
-                Periode: {p.startDate} s.d. {p.endDate}
-              </span>
-                        </div>
+        {projects && projects.length === 0 && (
+          <EmptyState
+            icon="folder_off"
+            title="Belum ada proyek dipublikasikan"
+            description="Proyek akan muncul di sini setelah disetujui untuk publikasi."
+          />
+        )}
 
-                        <h2 className="mt-3 text-xl font-bold text-slate-900">{p.name}</h2>
-                        <p className="mt-1 text-sm font-medium text-slate-700">Lokasi: {p.location}</p>
-                        <p className="mt-2 text-sm text-slate-600">{p.description}</p>
-
-                        <div className="mt-4 grid gap-3 rounded-lg bg-slate-50 p-4 text-xs sm:grid-cols-3">
-                            <div>
-                                <span className="text-slate-500">Sumber Dana</span>
-                                <p className="font-semibold text-slate-900">{p.fundingSource}</p>
-                            </div>
-                            <div>
-                                <span className="text-slate-500">Pagu Anggaran (Simulasi)</span>
-                                <p className="font-semibold text-slate-900">{formatCurrency(p.budget)}</p>
-                            </div>
-                            <div>
-                                <span className="text-slate-500">Nilai Kontrak (Simulasi)</span>
-                                <p className="font-semibold text-slate-900">{formatCurrency(p.contractValue)}</p>
-                            </div>
-                        </div>
-
-                        <div className="mt-5 flex justify-end">
-                            <Link
-                                href={`/projects/${p.id}`}
-                                className="rounded-lg bg-blue-900 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800"
-                            >
-                                Buka Detail Proyek & Jejak Kasus →
-                            </Link>
-                        </div>
-                    </div>
-                ))}
-            </div>
-        </div>
-    );
+        {projects && projects.length > 0 && (
+          <div className="grid gap-4 md:grid-cols-2">
+            {projects.map((p) => (
+              <Link key={p.id} href={`/projects/${p.id}`}>
+                <Card className="flex flex-col gap-3 h-full hover:border-teal transition-colors">
+                  <div className="flex items-center justify-between">
+                    <span className="font-mono text-mono-sm text-light-on-surface-variant">
+                      {p.projectCode}
+                    </span>
+                    <Icon name="chevron_right" className="text-title-md text-light-on-surface-variant" />
+                  </div>
+                  <h3 className="font-title text-title-md text-navy">{p.name}</h3>
+                  <p className="font-body text-body-sm text-light-on-surface-variant line-clamp-2">
+                    {p.description}
+                  </p>
+                  <div className="flex flex-wrap gap-x-4 gap-y-1 font-body text-body-sm text-light-on-surface-variant pt-1 border-t border-light-outline-variant mt-auto">
+                    <span className="flex items-center gap-1">
+                      <Icon name="location_on" className="text-body-md" />
+                      {p.location}
+                    </span>
+                    <span className="flex items-center gap-1">
+                      <Icon name="payments" className="text-body-md" />
+                      {formatCurrency(p.budget)}
+                    </span>
+                    <span className="flex items-center gap-1">
+                      <Icon name="event" className="text-body-md" />
+                      {formatDate(p.startDate)}
+                    </span>
+                  </div>
+                </Card>
+              </Link>
+            ))}
+          </div>
+        )}
+      </main>
+    </div>
+  );
 }

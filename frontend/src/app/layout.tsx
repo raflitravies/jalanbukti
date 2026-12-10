@@ -1,24 +1,33 @@
 import type { Metadata } from "next";
 import "./globals.css";
-import { Navbar } from "@/components/Navbar";
+import { AuthProvider } from "@/lib/auth-context";
 
 export const metadata: Metadata = {
-  title: "JalanBukti — Public Infrastructure Evidence & Accountability Platform",
+  title: "JalanBukti — Platform Akuntabilitas Infrastruktur Publik",
   description:
-      "Platform transparansi dan keterlacakan bukti pemeliharaan infrastruktur publik.",
+    "JalanBukti menghubungkan warga, reviewer independen, dan institusi untuk melacak laporan infrastruktur publik secara transparan dan dapat dipertanggungjawabkan.",
 };
 
 export default function RootLayout({
-                                     children,
-                                   }: Readonly<{
+  children,
+}: Readonly<{
   children: React.ReactNode;
 }>) {
   return (
-      <html lang="id">
-      <body className="min-h-screen bg-slate-50 text-slate-900 antialiased">
-      <Navbar />
-      <main className="mx-auto max-w-6xl px-4 py-8">{children}</main>
+    <html lang="id">
+      <head>
+        <link
+          href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
+          rel="stylesheet"
+        />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block"
+          rel="stylesheet"
+        />
+      </head>
+      <body className="antialiased font-body">
+        <AuthProvider>{children}</AuthProvider>
       </body>
-      </html>
+    </html>
   );
 }

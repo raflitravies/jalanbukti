@@ -1,145 +1,331 @@
 "use client";
 
+import { useState, type FormEvent } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { apiFetch } from "@/lib/api";
-import { UserResponse } from "@/types/jalanbukti";
+import { useAuth, roleHome } from "@/lib/auth-context";
+import { ApiError } from "@/lib/api";
+import type { UserResponse } from "@/types/api";
+import { Icon } from "@/components/ui";
 
-const DEMO_ACCOUNTS = [
-    {
-        role: "CITIZEN",
-        title: "Warga Pelapor (Citizen)",
-        email: "citizen@jalanbukti.demo",
-        desc: "Mengirim laporan kerusakan jalan, mengunggah bukti foto/PDF, dan menjawab permintaan info.",
-    },
-    {
-        role: "REVIEWER",
-        title: "Internal Reviewer",
-        email: "reviewer@jalanbukti.demo",
-        desc: "Melakukan screening, meneruskan ke institusi, meminta koreksi, menyetujui publikasi, dan menutup kasus.",
-    },
-    {
-        role: "INSTITUTION",
-        title: "Perwakilan Institusi",
-        email: "institution@jalanbukti.demo",
-        desc: "Memberikan tanggapan institusi serta mengunggah tindakan korektif dan bukti tindak lanjut.",
-    },
-    {
-        role: "ADMIN",
-        title: "Administrator",
-        email: "admin@jalanbukti.demo",
-        desc: "Akses pengelolaan akun demonstrasi dan referensi data.",
-    },
-];
+type SignalState = "YELLOW" | "RED" | "GREEN";
 
 export default function LoginPage() {
-    const router = useRouter();
-    const [email, setEmail] = useState("citizen@jalanbukti.demo");
-    const [password, setPassword] = useState("Demo1234!");
-    const [loading, setLoading] = useState(false);
-    const [error, setError] = useState<string | null>(null);
+  const { login } = useAuth();
+  const router = useRouter();
 
-    async function executeLogin(targetEmail: string, targetPassword: string) {
-        setLoading(true);
-        setError(null);
-        try {
-            const user = await apiFetch<UserResponse>("/api/v1/auth/login", {
-                method: "POST",
-                body: JSON.stringify({ email: targetEmail, password: targetPassword }),
-            });
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
 
-            if (user.role === "CITIZEN") router.push("/dashboard/citizen");
-            else if (user.role === "REVIEWER") router.push("/dashboard/reviewer");
-            else if (user.role === "INSTITUTION") router.push("/dashboard/institution");
-            else if (user.role === "ADMIN") router.push("/dashboard/admin");
-            else router.push("/projects");
+  const [submitting, setSubmitting] = useState(false);
+  const [signal, setSignal] = useState<SignalState>("YELLOW");
+  const [animCycle, setAnimCycle] = useState(0);
+  const [error, setError] = useState<string | null>(null);
+  const [verifiedUser, setVerifiedUser] = useState<UserResponse | null>(null);
 
-            router.refresh();
-        } catch (err: unknown) {
-            setError(err instanceof Error ? err.message : "Gagal login.");
-        } finally {
-            setLoading(false);
-        }
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault();
+    if (submitting || verifiedUser) return;
+
+    setError(null);
+    setSubmitting(true);
+    setSignal("YELLOW");
+
+    try {
+      const user = await login(email.trim(), password);
+      setVerifiedUser(user);
+      setSignal("GREEN");
+      setAnimCycle((c) => c + 1);
+
+      setTimeout(() => {
+        router.push(roleHome(user.role));
+      }, 1350);
+    } catch (err) {
+      setError(
+          err instanceof ApiError
+              ? err.message
+              : "Email atau kata sandi tidak sesuai."
+      );
+      setSignal("RED");
+      setAnimCycle((c) => c + 1);
+      setSubmitting(false);
     }
+  }
 
-    return (
-        <div className="mx-auto max-w-4xl space-y-8">
-            <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-        <span className="rounded bg-amber-100 px-2.5 py-0.5 text-xs font-bold text-amber-900">
-          SIMULATION ENVIRONMENT — DEMO ACCOUNTS
-        </span>
-                <h1 className="mt-3 text-2xl font-bold text-slate-900">
-                    Masuk ke Workspace JalanBukti
-                </h1>
-                <p className="mt-1 text-sm text-slate-600">
-                    Gunakan salah satu akun demonstrasi di bawah ini untuk menjalankan alur akuntabilitas end-to-end.
-                </p>
+  function resetToReady() {
+    if (error) {
+      setError(null);
+      setSignal("YELLOW");
+    }
+  }
 
-                <div className="mt-6 grid gap-4 sm:grid-cols-2">
-                    {DEMO_ACCOUNTS.map((acc) => (
-                        <div
-                            key={acc.email}
-                            className="flex flex-col justify-between rounded-lg border border-slate-200 bg-slate-50 p-4"
-                        >
-                            <div>
-                                <p className="text-sm font-bold text-slate-900">{acc.title}</p>
-                                <p className="font-mono text-xs text-blue-900">{acc.email}</p>
-                                <p className="mt-2 text-xs text-slate-600">{acc.desc}</p>
-                            </div>
-                            <button
-                                type="button"
-                                disabled={loading}
-                                onClick={() => executeLogin(acc.email, "Demo1234!")}
-                                className="mt-4 w-full rounded bg-blue-900 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-800 disabled:opacity-50"
-                            >
-                                Quick Login sebagai {acc.role}
-                            </button>
-                        </div>
-                    ))}
-                </div>
+  return (
+      <div className="min-h-screen flex flex-col justify-center bg-deep-navy px-5 pt-8 pb-36 relative overflow-hidden">
+        {/* Topographic ambient lines */}
+        <svg
+            className="absolute inset-0 w-full h-full opacity-20 pointer-events-none"
+            viewBox="0 0 1440 900"
+            fill="none"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+        >
+          <path d="M-80 120 C 320 40, 740 240, 1520 90" stroke="#2DD4BF" strokeWidth="1.2" />
+          <path d="M-80 190 C 360 110, 780 310, 1520 160" stroke="#2DD4BF" strokeWidth="1" />
+          <path d="M-80 540 C 340 460, 760 660, 1520 510" stroke="#2DD4BF" strokeWidth="1" />
+        </svg>
+
+        {/* FULL-WIDTH BACKGROUND ROAD & TRAFFIC SCENE */}
+        <div
+            className="pointer-events-none fixed inset-x-0 bottom-0 h-48 z-0 overflow-hidden select-none"
+            aria-hidden="true"
+        >
+          {/* Ambient horizon glow reflecting signal color */}
+          <div
+              className="absolute inset-x-0 bottom-11 h-36 transition-all duration-500 opacity-40 blur-2xl"
+              style={{
+                background:
+                    signal === "GREEN"
+                        ? "radial-gradient(ellipse at 65% 80%, rgba(45,212,191,0.55), transparent 65%)"
+                        : signal === "RED"
+                            ? "radial-gradient(ellipse at 65% 80%, rgba(200,62,58,0.55), transparent 65%)"
+                            : "radial-gradient(ellipse at 65% 80%, rgba(231,166,91,0.45), transparent 65%)",
+              }}
+          />
+
+          {/* City / infrastructure silhouette */}
+          <svg
+              className="absolute inset-x-0 bottom-11 w-full h-32 opacity-25"
+              viewBox="0 0 1440 128"
+              fill="none"
+              preserveAspectRatio="none"
+          >
+            <path
+                d="M0 128 V84 H90 V54 H150 V84 H260 V42 H320 V68 H380 V84 H540 V62 H620 V84 H880 V48 H950 V84 H1120 V58 H1200 V84 H1340 V66 H1440 V128 Z"
+                fill="#173B57"
+            />
+          </svg>
+
+          {/* Larger Traffic Light Structure */}
+          <div className="absolute bottom-11 left-[68%] sm:left-[64%] flex flex-col items-center">
+            <div className="relative flex items-center">
+              <div className="rounded-xl bg-[#0A1420] border-2 border-dark-outline px-3 py-2 flex items-center gap-2.5 shadow-xl">
+                {/* Red */}
+                <span
+                    className={`w-4 h-4 rounded-full transition-all duration-300 ${
+                        signal === "RED"
+                            ? "bg-brand-red shadow-[0_0_18px_#C83E3A]"
+                            : "bg-brand-red/20"
+                    }`}
+                />
+                {/* Yellow */}
+                <span
+                    className={`w-4 h-4 rounded-full transition-all duration-300 ${
+                        signal === "YELLOW"
+                            ? "bg-amber shadow-[0_0_18px_#E7A65B]"
+                            : "bg-amber/20"
+                    }`}
+                />
+                {/* Green */}
+                <span
+                    className={`w-4 h-4 rounded-full transition-all duration-300 ${
+                        signal === "GREEN"
+                            ? "bg-teal-bright shadow-[0_0_18px_#2DD4BF]"
+                            : "bg-teal-bright/20"
+                    }`}
+                />
+              </div>
+              <div className="w-7 h-1.5 bg-dark-outline" />
             </div>
+            {/* Vertical Pole */}
+            <div className="self-end mr-1.5 w-1.5 h-16 bg-dark-outline" />
+          </div>
 
-            <form
-                onSubmit={(e) => {
-                    e.preventDefault();
-                    executeLogin(email, password);
+          {/* White Stop Line on Road */}
+          <div
+              className={`absolute bottom-11 left-[62%] sm:left-[59%] w-1.5 h-5 rounded-full transition-opacity duration-300 ${
+                  signal === "GREEN" ? "opacity-25 bg-teal-bright" : "opacity-85 bg-white"
+              }`}
+          />
+
+          {/* Car only renders when RED (enters & stops) or GREEN (enters & passes through) */}
+          {signal !== "YELLOW" && (
+              <div
+                  key={`${signal}-${animCycle}`}
+                  className={`absolute bottom-11 left-[calc(62%-132px)] sm:left-[calc(59%-136px)] ${
+                      signal === "GREEN" ? "animate-bg-car-go" : "animate-bg-car-stop"
+                  }`}
+              >
+                <svg width="116" height="46" viewBox="0 0 116 46" fill="none">
+                  {/* Headlight cone */}
+                  <path
+                      d="M108 23 L164 8 L164 38 Z"
+                      fill={
+                        signal === "GREEN"
+                            ? "rgba(45,212,191,0.24)"
+                            : "rgba(200,62,58,0.22)"
+                      }
+                  />
+                  {/* Sleek Car Body */}
+                  <path
+                      d="M12 29 L21 14.5 C23 11.5 26 10.5 30 10.5 L65 10.5 C69 10.5 72.5 12 75 15.2 L84 21.5 L102 23.8 C105.5 24.4 108 27 108 30.5 L108 35 C108 36.7 106.7 38 105 38 L10.5 38 C8.8 38 7.5 36.7 7.5 35 L7.5 32.3 C7.5 30.8 9.3 29 12 29 Z"
+                      fill="#173B57"
+                      stroke="#2DD4BF"
+                      strokeWidth="1.8"
+                  />
+                  {/* Cabin Glass */}
+                  <path
+                      d="M31 14 L63 14 L73 21.8 L26.5 21.8 Z"
+                      fill="#0E1B2A"
+                  />
+                  {/* Brake / Tail Light */}
+                  <rect
+                      x="7.5"
+                      y="26"
+                      width="5"
+                      height="6"
+                      rx="1.8"
+                      fill={signal === "RED" ? "#FF5A54" : "#E7A65B"}
+                  />
+                  {/* Wheels */}
+                  <circle cx="29" cy="38" r="7" fill="#0E1B2A" stroke="#A9CAEC" strokeWidth="1.8" />
+                  <circle cx="29" cy="38" r="2.5" fill="#2DD4BF" />
+                  <circle cx="85" cy="38" r="7" fill="#0E1B2A" stroke="#A9CAEC" strokeWidth="1.8" />
+                  <circle cx="85" cy="38" r="2.5" fill="#2DD4BF" />
+                </svg>
+              </div>
+          )}
+
+          {/* Full-Width Asphalt Road Strip (Static) */}
+          <div className="absolute inset-x-0 bottom-0 h-11 bg-[#09121C] border-t border-dark-outline flex items-center">
+            <div
+                className="w-full h-[3px] opacity-40"
+                style={{
+                  backgroundImage:
+                      "repeating-linear-gradient(to right, #2DD4BF 0, #2DD4BF 30px, transparent 30px, transparent 64px)",
                 }}
-                className="mx-auto max-w-md rounded-xl border border-slate-200 bg-white p-6 shadow-sm space-y-4"
-            >
-                <h2 className="text-base font-bold text-slate-900">Login Manual</h2>
-                {error && (
-                    <div className="rounded border border-red-200 bg-red-50 p-3 text-xs text-red-800">
-                        {error}
-                    </div>
-                )}
-                <div>
-                    <label className="block text-xs font-semibold text-slate-700">Email</label>
-                    <input
-                        type="email"
-                        required
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        className="mt-1 w-full rounded border border-slate-300 px-3 py-2 text-sm"
-                    />
-                </div>
-                <div>
-                    <label className="block text-xs font-semibold text-slate-700">Password</label>
-                    <input
-                        type="password"
-                        required
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        className="mt-1 w-full rounded border border-slate-300 px-3 py-2 text-sm"
-                    />
-                </div>
-                <button
-                    type="submit"
-                    disabled={loading}
-                    className="w-full rounded bg-slate-900 py-2 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
-                >
-                    {loading ? "Memproses..." : "Masuk"}
-                </button>
-            </form>
+            />
+          </div>
         </div>
-    );
+
+        {/* FOREGROUND LOGIN CARD */}
+        <main className="relative z-10 flex flex-col gap-6 w-full max-w-sm mx-auto">
+          <header className="flex flex-col gap-3">
+            <Link href="/" className="flex items-center gap-2.5 w-fit">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                  src="/jalanbukti-logo.png"
+                  alt="JalanBukti"
+                  className="w-8 h-8 rounded-md shrink-0"
+              />
+              <span className="font-headline text-headline-sm text-dark-on-surface">
+              JalanBukti
+            </span>
+            </Link>
+            <h1 className="font-headline text-display-lg-mobile text-dark-on-surface text-balance">
+              Masuk ke
+              <span className="text-teal-bright block">Platform Akuntabilitas.</span>
+            </h1>
+          </header>
+
+          <section
+              key={signal === "RED" ? `err-${animCycle}` : "card"}
+              className={`rounded-xl bg-light-surface-container text-charcoal p-6 card-shadow transition-shadow duration-300 ${
+                  signal === "RED" ? "animate-shake ring-2 ring-brand-red/70" : ""
+              }`}
+          >
+            <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+              {error && (
+                  <div
+                      role="alert"
+                      className="rounded-lg bg-status-red-bg border border-brand-red/30 px-3.5 py-2.5 flex items-start gap-2.5 text-status-red-text"
+                  >
+                    <Icon name="error" className="text-title-md shrink-0 mt-0.5 text-brand-red" />
+                    <p className="font-body text-body-sm leading-snug">{error}</p>
+                  </div>
+              )}
+
+              {verifiedUser && (
+                  <div className="rounded-lg bg-status-teal-bg border border-teal/30 px-3.5 py-2.5 flex items-center gap-2.5 text-status-teal-text">
+                    <Icon name="check_circle" className="text-title-md shrink-0 text-teal" />
+                    <p className="font-body text-body-sm">
+                      Berhasil masuk sebagai <span className="font-semibold">{verifiedUser.name}</span>.
+                    </p>
+                  </div>
+              )}
+
+              <label className="flex flex-col gap-1.5">
+                <span className="font-label text-label-md text-navy">Email</span>
+                <input
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => {
+                      setEmail(e.target.value);
+                      resetToReady();
+                    }}
+                    placeholder="nama@email.com"
+                    className={`w-full min-h-12 rounded-DEFAULT border bg-light-surface-container px-4 py-2.5 font-body text-body-md text-charcoal placeholder:text-light-on-surface-variant transition-colors focus:outline-none ${
+                        signal === "RED"
+                            ? "border-brand-red focus:border-brand-red focus-visible:ring-2 focus-visible:ring-brand-red/30"
+                            : "border-light-outline focus:border-teal focus-visible:ring-2 focus-visible:ring-teal"
+                    }`}
+                />
+              </label>
+
+              <label className="flex flex-col gap-1.5">
+                <span className="font-label text-label-md text-navy">Kata Sandi</span>
+                <div className="relative flex items-center">
+                  <input
+                      type={showPassword ? "text" : "password"}
+                      required
+                      value={password}
+                      onChange={(e) => {
+                        setPassword(e.target.value);
+                        resetToReady();
+                      }}
+                      placeholder="Masukkan kata sandi"
+                      className={`w-full min-h-12 rounded-DEFAULT border bg-light-surface-container pl-4 pr-12 py-2.5 font-body text-body-md text-charcoal placeholder:text-light-on-surface-variant transition-colors focus:outline-none ${
+                          signal === "RED"
+                              ? "border-brand-red focus:border-brand-red focus-visible:ring-2 focus-visible:ring-brand-red/30"
+                              : "border-light-outline focus:border-teal focus-visible:ring-2 focus-visible:ring-teal"
+                      }`}
+                  />
+                  <button
+                      type="button"
+                      onClick={() => setShowPassword((s) => !s)}
+                      aria-label="Tampilkan atau sembunyikan kata sandi"
+                      className="absolute right-2 w-10 h-10 rounded-full flex items-center justify-center text-light-on-surface-variant hover:text-navy transition-colors"
+                  >
+                    <Icon
+                        name={showPassword ? "visibility_off" : "visibility"}
+                        className="text-title-md"
+                    />
+                  </button>
+                </div>
+              </label>
+
+              <button
+                  type="submit"
+                  disabled={submitting || Boolean(verifiedUser)}
+                  className="w-full min-h-12 rounded-full bg-teal hover:bg-[#1D6662] active:bg-[#17524F] disabled:opacity-60 text-white px-6 py-3 font-label text-label-lg shadow-sm transition-colors cursor-pointer"
+              >
+                {verifiedUser
+                    ? "Mengalihkan..."
+                    : submitting
+                        ? "Memverifikasi..."
+                        : "Masuk"}
+              </button>
+            </form>
+          </section>
+
+          <p className="text-center font-body text-body-sm text-dark-on-surface-variant">
+            Belum punya akun?{" "}
+            <Link href="/register" className="text-teal-bright font-label hover:underline">
+              Daftar di sini
+            </Link>
+          </p>
+        </main>
+      </div>
+  );
 }
