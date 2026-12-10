@@ -15,7 +15,7 @@ interface AdminUserItem {
 
 interface AuditLogItem {
     id: string;
-    caseNumber: string;
+    caseNumber: string | null;
     actorName: string;
     actorRole: string;
     eventType: string;
@@ -175,7 +175,7 @@ export default function AdminDashboardPage() {
                                 <td className="py-2.5 pr-3 whitespace-nowrap text-slate-500">
                                     {formatDateTime(log.createdAt)}
                                 </td>
-                                <td className="py-2.5 pr-3 font-bold text-blue-900">{log.caseNumber}</td>
+                                <td className="py-2.5 pr-3 font-bold text-blue-900">{log.caseNumber ?? "—"}</td>
                                 <td className="py-2.5 pr-3">
                                     {log.actorName} <span className="text-slate-400">({log.actorRole})</span>
                                 </td>
