@@ -108,6 +108,41 @@ export default function ReviewerDashboardPage() {
         }
     }
 
+    function renderPublicationButtons(url: string, label: string) {
+        return (
+            <div className="flex gap-2 pt-1">
+                <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() =>
+                        runAction(
+                            url,
+                            { decision: "APPROVED", reason: `${label} layak ditampilkan kepada publik.` },
+                            `${label} disetujui untuk publik.`
+                        )
+                    }
+                    className="rounded bg-blue-900 px-2.5 py-1 text-xs font-semibold text-white hover:bg-blue-800 disabled:opacity-50"
+                >
+                    Approve {label}
+                </button>
+                <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() =>
+                        runAction(
+                            url,
+                            { decision: "REJECTED", reason: `${label} tetap disimpan secara privat.` },
+                            `${label} ditahan (privat).`
+                        )
+                    }
+                    className="rounded border border-slate-300 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                >
+                    Tolak
+                </button>
+            </div>
+        );
+    }
+
     const c = workspace?.caseInfo;
 
     return (
@@ -337,7 +372,14 @@ export default function ReviewerDashboardPage() {
                                 {workspace.institutionResponses.map((r) => (
                                     <div key={r.id} className="rounded bg-blue-50 p-3 text-xs space-y-1">
                                         <p className="text-slate-800">{r.responseText}</p>
-                                        <p className="text-slate-500">{formatDateTime(r.submittedAt)}</p>
+                                        <p className="text-slate-500">
+                                            {formatDateTime(r.submittedAt)} · Publikasi:{" "}
+                                            <strong>{PUBLICATION_LABEL[r.publicationStatus]}</strong>
+                                        </p>
+                                        {renderPublicationButtons(
+                                            `/api/v1/review/responses/${r.id}/publication-decision`,
+                                            "Tanggapan"
+                                        )}
                                     </div>
                                 ))}
                             </div>
@@ -349,7 +391,14 @@ export default function ReviewerDashboardPage() {
                                 {workspace.resolutions.map((res) => (
                                     <div key={res.id} className="rounded bg-emerald-50 p-3 text-xs space-y-1">
                                         <p className="text-slate-800">{res.description}</p>
-                                        <p className="text-slate-500">{formatDateTime(res.submittedAt)}</p>
+                                        <p className="text-slate-500">
+                                            {formatDateTime(res.submittedAt)} · Publikasi:{" "}
+                                            <strong>{PUBLICATION_LABEL[res.publicationStatus]}</strong>
+                                        </p>
+                                        {renderPublicationButtons(
+                                            `/api/v1/review/resolutions/${res.id}/publication-decision`,
+                                            "Tindak Lanjut"
+                                        )}
                                     </div>
                                 ))}
                             </div>

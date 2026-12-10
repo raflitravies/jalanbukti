@@ -202,6 +202,8 @@ export interface ResolutionDto {
     institutionUserId: string;
     description: string;
     followUpEvidenceId: string | null;
+    visibility: string;
+    publicationStatus: PublicationStatus;
     submittedAt: string;
     reviewedAt: string | null;
 }
