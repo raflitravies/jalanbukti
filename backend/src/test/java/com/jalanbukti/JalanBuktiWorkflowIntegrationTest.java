@@ -293,4 +293,19 @@ class JalanBuktiWorkflowIntegrationTest {
         JsonNode body = objectMapper.readTree(publicRes.getResponse().getContentAsString());
         assertThat(body.get("timeline").size()).isGreaterThanOrEqualTo(6);
     }
+
+    @Test
+    void logoutRevokesTheToken() throws Exception {
+        Cookie cookie = loginAs("citizen@jalanbukti.demo");
+
+        mockMvc.perform(get("/api/v1/auth/me").cookie(cookie))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(post("/api/v1/auth/logout").cookie(cookie).with(csrf()))
+                .andExpect(status().isNoContent());
+        entityManager.flush();
+
+        mockMvc.perform(get("/api/v1/auth/me").cookie(cookie))
+                .andExpect(status().isUnauthorized());
+    }
 }

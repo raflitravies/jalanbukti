@@ -19,7 +19,11 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
-
+import io.jsonwebtoken.Claims;
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.jdbc.core.JdbcTemplate;
+import java.sql.Timestamp;
+import java.util.Arrays;
 import java.util.Map;
 
 @RestController
@@ -31,17 +35,20 @@ public class AuthController {
     private final JwtService jwtService;
     private final LoginRateLimiter rateLimiter;
     private final boolean secureCookie;
+    private final JdbcTemplate jdbc;
 
     public AuthController(
             UserRepository userRepository,
             PasswordEncoder passwordEncoder,
             JwtService jwtService,
             LoginRateLimiter rateLimiter,
+            JdbcTemplate jdbc,
             @Value("${app.cookie.secure:false}") boolean secureCookie) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.rateLimiter = rateLimiter;
+        this.jdbc = jdbc;
         this.secureCookie = secureCookie;
     }
 
@@ -117,7 +124,14 @@ public class AuthController {
     }
 
     @PostMapping("/logout")
-    public ResponseEntity<Void> logout(HttpServletResponse response) {
+    public ResponseEntity<Void> logout(HttpServletRequest request, HttpServletResponse response) {
+        if (request.getCookies() != null) {
+            Arrays.stream(request.getCookies())
+                    .filter(c -> JwtAuthenticationFilter.AUTH_COOKIE_NAME.equals(c.getName()))
+                    .findFirst()
+                    .ifPresent(c -> revokeToken(c.getValue()));
+        }
+
         ResponseCookie cookie = ResponseCookie.from(JwtAuthenticationFilter.AUTH_COOKIE_NAME, "")
                 .httpOnly(true)
                 .secure(secureCookie)
@@ -128,5 +142,19 @@ public class AuthController {
 
         response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
         return ResponseEntity.noContent().build();
+    }
+
+    private void revokeToken(String token) {
+        try {
+            Claims claims = jwtService.parseToken(token);
+            if (claims.getId() == null) return;
+            jdbc.update("DELETE FROM revoked_tokens WHERE expires_at < NOW()");
+            jdbc.update("""
+                INSERT INTO revoked_tokens (jti, expires_at) VALUES (?, ?)
+                ON CONFLICT (jti) DO NOTHING
+                """, claims.getId(), Timestamp.from(claims.getExpiration().toInstant()));
+        } catch (Exception ignored) {
+            // token sudah tidak valid; tidak ada yang perlu dicabut
+        }
     }
 }

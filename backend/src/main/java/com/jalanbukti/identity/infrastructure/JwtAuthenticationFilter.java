@@ -7,6 +7,7 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -24,9 +25,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     public static final String AUTH_COOKIE_NAME = "jb_access_token";
 
     private final JwtService jwtService;
+    private final JdbcTemplate jdbc;
 
-    public JwtAuthenticationFilter(JwtService jwtService) {
+    public JwtAuthenticationFilter(JwtService jwtService, JdbcTemplate jdbc) {
         this.jwtService = jwtService;
+        this.jdbc = jdbc;
     }
 
     @Override
@@ -40,20 +43,35 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             try {
                 Claims claims = jwtService.parseToken(token);
                 UUID userId = UUID.fromString(claims.getSubject());
-                String email = claims.get("email", String.class);
-                Role role = Role.valueOf(claims.get("role", String.class));
+                String jti = claims.getId();
 
-                AuthenticatedUser principal = new AuthenticatedUser(userId, email, role);
-                var authority = new SimpleGrantedAuthority("ROLE_" + role.name());
-                var auth = new UsernamePasswordAuthenticationToken(principal, null, List.of(authority));
+                if (jti != null && isSessionValid(userId, jti)) {
+                    String email = claims.get("email", String.class);
+                    Role role = Role.valueOf(claims.get("role", String.class));
 
-                SecurityContextHolder.getContext().setAuthentication(auth);
+                    AuthenticatedUser principal = new AuthenticatedUser(userId, email, role);
+                    var authority = new SimpleGrantedAuthority("ROLE_" + role.name());
+                    var auth = new UsernamePasswordAuthenticationToken(principal, null, List.of(authority));
+                    SecurityContextHolder.getContext().setAuthentication(auth);
+                }
             } catch (Exception ignored) {
                 SecurityContextHolder.clearContext();
             }
         }
 
         filterChain.doFilter(request, response);
+    }
+
+    /** Akun harus aktif dan token belum dicabut lewat logout. */
+    private boolean isSessionValid(UUID userId, String jti) {
+        Boolean valid = jdbc.query("""
+                SELECT u.active AND NOT EXISTS (SELECT 1 FROM revoked_tokens r WHERE r.jti = ?)
+                FROM users u
+                WHERE u.id = ?
+                """,
+                rs -> rs.next() && rs.getBoolean(1),
+                jti, userId);
+        return Boolean.TRUE.equals(valid);
     }
 
     private String extractCookie(HttpServletRequest request, String name) {

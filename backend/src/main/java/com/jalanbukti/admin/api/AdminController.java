@@ -1,9 +1,5 @@
 package com.jalanbukti.admin.api;
 
-import com.jalanbukti.casework.domain.CaseEvent;
-import com.jalanbukti.casework.domain.CaseEventRepository;
-import com.jalanbukti.casework.domain.Visibility;
-import com.jalanbukti.identity.domain.Role;
 import com.jalanbukti.identity.infrastructure.AuthenticatedUser;
 import com.jalanbukti.shared.exception.BusinessException;
 import org.springframework.http.HttpStatus;
@@ -23,11 +19,9 @@ import java.util.UUID;
 public class AdminController {
 
     private final JdbcTemplate jdbc;
-    private final CaseEventRepository eventRepository;
 
-    public AdminController(JdbcTemplate jdbc, CaseEventRepository eventRepository) {
+    public AdminController(JdbcTemplate jdbc) {
         this.jdbc = jdbc;
-        this.eventRepository = eventRepository;
     }
 
     public record AdminUserItem(
@@ -95,18 +89,12 @@ public class AdminController {
         boolean nextActive = !current.getFirst();
         jdbc.update("UPDATE users SET active = ?, updated_at = NOW() WHERE id = ?", nextActive, id);
 
-        List<UUID> anyCaseId = jdbc.queryForList("SELECT id FROM cases LIMIT 1", UUID.class);
-        if (!anyCaseId.isEmpty()) {
-            eventRepository.save(new CaseEvent(
-                    anyCaseId.getFirst(),
-                    admin.id(),
-                    "ADMIN_USER_STATUS_CHANGED",
-                    "Admin mengubah status aktif user " + id + " menjadi " + nextActive + ".",
-                    null,
-                    null,
-                    Visibility.PRIVATE
-            ));
-        }
+        jdbc.update("""
+                INSERT INTO audit_logs (id, actor_id, action, target_type, target_id, description)
+                VALUES (?, ?, 'USER_ACTIVE_CHANGED', 'USER', ?, ?)
+                """,
+                UUID.randomUUID(), admin.id(), id,
+                "Admin mengubah status aktif akun menjadi " + nextActive + ".");
 
         return Map.of("id", id, "active", nextActive);
     }
@@ -114,13 +102,21 @@ public class AdminController {
     @GetMapping("/audit-logs")
     public List<AuditLogItem> listAuditLogs() {
         return jdbc.query("""
-            SELECT e.id, c.case_number, u.name AS actor_name, u.role AS actor_role,
-                   e.event_type, e.description, e.previous_status, e.new_status,
-                   e.visibility, e.created_at
-            FROM case_events e
-            JOIN cases c ON c.id = e.case_id
-            JOIN users u ON u.id = e.actor_id
-            ORDER BY e.created_at DESC
+            SELECT * FROM (
+                SELECT e.id, c.case_number, u.name AS actor_name, u.role AS actor_role,
+                       e.event_type, e.description, e.previous_status, e.new_status,
+                       e.visibility, e.created_at
+                FROM case_events e
+                JOIN cases c ON c.id = e.case_id
+                JOIN users u ON u.id = e.actor_id
+                UNION ALL
+                SELECT a.id, CAST(NULL AS VARCHAR), u.name, u.role,
+                       a.action, a.description, CAST(NULL AS VARCHAR), CAST(NULL AS VARCHAR),
+                       'PRIVATE', a.created_at
+                FROM audit_logs a
+                JOIN users u ON u.id = a.actor_id
+            ) x
+            ORDER BY created_at DESC
             LIMIT 100
             """,
                 (rs, rowNum) -> {

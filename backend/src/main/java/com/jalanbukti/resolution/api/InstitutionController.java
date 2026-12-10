@@ -165,6 +165,20 @@ public class InstitutionController {
             );
         }
 
+        if (req.followUpEvidenceId() != null) {
+            boolean valid = evidenceRepository.findById(req.followUpEvidenceId())
+                    .filter(e -> e.getCaseId().equals(c.getId()))
+                    .filter(e -> e.getSubmittedBy().equals(inst.id()))
+                    .isPresent();
+            if (!valid) {
+                throw new BusinessException(
+                        HttpStatus.UNPROCESSABLE_ENTITY,
+                        "INVALID_FOLLOW_UP_EVIDENCE",
+                        "Bukti tindak lanjut harus berasal dari kasus ini dan diunggah oleh institusi Anda."
+                );
+            }
+        }
+
         CaseStatus prev = c.getStatus();
         c.transitionTo(CaseStatus.IN_REVIEW);
         caseRepository.save(c);

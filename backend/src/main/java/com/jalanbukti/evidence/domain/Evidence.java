@@ -1,5 +1,6 @@
 package com.jalanbukti.evidence.domain;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.jalanbukti.casework.domain.PublicationStatus;
 import com.jalanbukti.casework.domain.Visibility;
 import jakarta.persistence.*;
@@ -103,11 +104,11 @@ public class Evidence {
     public UUID getCaseId() { return caseId; }
     public UUID getSubmittedBy() { return submittedBy; }
     public String getFileName() { return fileName; }
-    public String getStoredFileName() { return storedFileName; }
+    @JsonIgnore public String getStoredFileName() { return storedFileName; }
     public String getFileType() { return fileType; }
     public long getFileSize() { return fileSize; }
-    public String getStorageBucket() { return storageBucket; }
-    public String getStoragePath() { return storagePath; }
+    @JsonIgnore public String getStorageBucket() { return storageBucket; }
+    @JsonIgnore public String getStoragePath() { return storagePath; }
     public String getChecksum() { return checksum; }
     public String getEvidenceSource() { return evidenceSource; }
     public String getReviewStatus() { return reviewStatus; }

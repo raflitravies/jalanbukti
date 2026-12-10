@@ -2,6 +2,7 @@ package com.jalanbukti.evidence.api;
 
 import com.jalanbukti.casework.domain.CaseEntity;
 import com.jalanbukti.casework.domain.CaseRepository;
+import com.jalanbukti.casework.domain.CaseStatus;
 import com.jalanbukti.evidence.application.EvidenceService;
 import com.jalanbukti.evidence.domain.Evidence;
 import com.jalanbukti.identity.infrastructure.AuthenticatedUser;
@@ -12,6 +13,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 
 @RestController
@@ -41,6 +43,14 @@ public class EvidenceController {
             throw new BusinessException(HttpStatus.FORBIDDEN, "ACCESS_DENIED", "Hanya pelapor kasus yang dapat mengunggah bukti.");
         }
 
+        if (c.getStatus() == CaseStatus.CLOSED) {
+            throw new BusinessException(
+                    HttpStatus.CONFLICT,
+                    "CASE_CLOSED",
+                    "Kasus sudah ditutup; bukti baru tidak dapat diunggah."
+            );
+        }
+
         return evidenceService.uploadEvidence(caseId, principal, file, description, "CITIZEN_SUBMITTED");
     }
 
@@ -54,7 +64,11 @@ public class EvidenceController {
 
         return ResponseEntity.ok()
                 .contentType(MediaType.parseMediaType(loaded.contentType()))
-                .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + loaded.fileName() + "\"")
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.inline()
+                                .filename(loaded.fileName(), StandardCharsets.UTF_8)
+                                .build()
+                                .toString())
                 .body(loaded.bytes());
     }
 }
