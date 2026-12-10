@@ -142,11 +142,16 @@ public class PublicDisclosureController {
         );
 
         List<PublicResolutionItem> resolutions = jdbc.query("""
-            SELECT id, description, follow_up_evidence_id, submitted_at, reviewed_at
-            FROM resolutions
-            WHERE case_id = ?
-            ORDER BY submitted_at ASC
-            """,
+    SELECT r.id, r.description, r.submitted_at, r.reviewed_at,
+           CASE WHEN e.visibility = 'PUBLIC' AND e.publication_status = 'APPROVED'
+                THEN r.follow_up_evidence_id END AS follow_up_evidence_id
+    FROM resolutions r
+    LEFT JOIN evidences e ON e.id = r.follow_up_evidence_id
+    WHERE r.case_id = ?
+      AND r.visibility = 'PUBLIC'
+      AND r.publication_status = 'APPROVED'
+    ORDER BY r.submitted_at ASC
+    """,
                 (rs, rowNum) -> {
                     String evId = rs.getString("follow_up_evidence_id");
                     return new PublicResolutionItem(

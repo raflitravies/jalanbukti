@@ -6,5 +6,13 @@ public enum CaseStatus {
     WAITING_INSTITUTION,
     IN_REVIEW,
     CORRECTION,
-    CLOSED
+    CLOSED;
+
+
+    public boolean isVisibleToInstitution() {
+        return this == WAITING_INSTITUTION
+                || this == IN_REVIEW
+                || this == CORRECTION
+                || this == CLOSED;
+    }
 }

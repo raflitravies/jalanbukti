@@ -2,6 +2,7 @@ package com.jalanbukti;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.persistence.EntityManager;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -12,7 +13,6 @@ import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.transaction.annotation.Transactional;
-import jakarta.persistence.EntityManager;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -36,6 +36,48 @@ class JalanBuktiWorkflowIntegrationTest {
     private static final String PROJECT_ID = "22222222-2222-2222-2222-222222222201";
     private static final String WORK_ITEM_ID = "33333333-3333-3333-3333-333333333301";
     private static final String CASE_JB005_SCREENING = "44444444-4444-4444-4444-444444444405";
+    private static final String CASE_JB003_WAITING = "44444444-4444-4444-4444-444444444403";
+
+    @Test
+    void institutionResponseIsNotPublicUntilReviewerApproves() throws Exception {
+        Cookie institutionCookie = loginAs("institution@jalanbukti.demo");
+        Cookie reviewerCookie = loginAs("reviewer@jalanbukti.demo");
+
+        mockMvc.perform(post("/api/v1/institution/cases/" + CASE_JB003_WAITING + "/response")
+                        .cookie(institutionCookie)
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"responseText":"[SIMULATED] Tanggapan uji publikasi."}
+                                """))
+                .andExpect(status().isOk());
+        entityManager.flush();
+
+        mockMvc.perform(get("/api/v1/public/cases/" + CASE_JB003_WAITING))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.institutionResponses.length()").value(0));
+
+        MvcResult ws = mockMvc.perform(get("/api/v1/institution/cases/" + CASE_JB003_WAITING)
+                        .cookie(institutionCookie))
+                .andExpect(status().isOk())
+                .andReturn();
+        String responseId = objectMapper.readTree(ws.getResponse().getContentAsString())
+                .get("institutionResponses").get(0).get("id").asText();
+
+        mockMvc.perform(post("/api/v1/review/responses/" + responseId + "/publication-decision")
+                        .cookie(reviewerCookie)
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"decision":"APPROVED","reason":"Layak publikasi."}
+                                """))
+                .andExpect(status().isOk());
+        entityManager.flush();
+
+        mockMvc.perform(get("/api/v1/public/cases/" + CASE_JB003_WAITING))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.institutionResponses.length()").value(1));
+    }
 
     private Cookie loginAs(String email) throws Exception {
         MvcResult result = mockMvc.perform(post("/api/v1/auth/login")
@@ -65,13 +107,14 @@ class JalanBuktiWorkflowIntegrationTest {
     @Test
     void roleAuthorizationEnforcedAcrossWorkspaces() throws Exception {
         Cookie citizenCookie = loginAs("citizen@jalanbukti.demo");
+        Cookie institutionCookie = loginAs("institution@jalanbukti.demo");
 
         // Citizen cannot access reviewer queue
         mockMvc.perform(get("/api/v1/review/cases").cookie(citizenCookie))
                 .andExpect(status().isForbidden());
 
         // Citizen cannot submit institutional response
-        mockMvc.perform(post("/api/v1/institution/cases/" + CASE_JB005_SCREENING + "/response")
+        mockMvc.perform(post("/api/v1/institution/cases/" + CASE_JB003_WAITING + "/response")
                         .cookie(citizenCookie)
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
@@ -79,14 +122,19 @@ class JalanBuktiWorkflowIntegrationTest {
                                 {"responseText":"Unauthorized response"}
                                 """))
                 .andExpect(status().isForbidden());
+
+        // Institution cannot access cases still in SCREENING
+        mockMvc.perform(get("/api/v1/institution/cases/" + CASE_JB005_SCREENING)
+                        .cookie(institutionCookie))
+                .andExpect(status().isForbidden());
     }
 
     @Test
     void invalidStateTransitionsAreRejectedWith409() throws Exception {
         Cookie institutionCookie = loginAs("institution@jalanbukti.demo");
 
-        // JB-005 is in SCREENING; institution cannot submit corrective action directly
-        mockMvc.perform(post("/api/v1/institution/cases/" + CASE_JB005_SCREENING + "/resolution")
+        // JB-003 is in WAITING_INSTITUTION; institution cannot submit corrective action before CORRECTION
+        mockMvc.perform(post("/api/v1/institution/cases/" + CASE_JB003_WAITING + "/resolution")
                         .cookie(institutionCookie)
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)

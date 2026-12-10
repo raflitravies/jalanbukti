@@ -16,6 +16,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
+import com.jalanbukti.resolution.domain.InstitutionResponse;
+import com.jalanbukti.resolution.domain.Resolution;
 
 import java.util.List;
 import java.util.UUID;
@@ -244,7 +246,7 @@ public class ReviewerController {
                 c.getId(),
                 reviewer.id(),
                 "CORRECTION_REQUESTED",
-                "Reviewer meminta tindakan korektif: " + req.reason().trim(),
+                "Reviewer meminta tindakan korektif dan bukti tindak lanjut dari institusi.",
                 prev,
                 CaseStatus.CORRECTION,
                 Visibility.PUBLIC
@@ -317,6 +319,68 @@ public class ReviewerController {
         ));
 
         return ev;
+    }
+
+    public record PublicationResult(UUID id, PublicationStatus publicationStatus) {}
+
+    @PostMapping("/responses/{id}/publication-decision")
+    @Transactional
+    public PublicationResult decideResponsePublication(
+            @AuthenticationPrincipal AuthenticatedUser reviewer,
+            @PathVariable UUID id,
+            @Valid @RequestBody PublicationDecisionPayload req) {
+
+        InstitutionResponse r = institutionResponseRepository.findById(id)
+                .orElseThrow(() -> new BusinessException(
+                        HttpStatus.NOT_FOUND, "RESPONSE_NOT_FOUND", "Tanggapan institusi tidak ditemukan."));
+
+        r.decidePublication(req.decision());
+        institutionResponseRepository.save(r);
+
+        pubDecisionRepository.save(new PublicationDecision(
+                reviewer.id(), "INSTITUTION_RESPONSE", r.getId(), req.decision(), req.reason().trim()));
+
+        eventRepository.save(new CaseEvent(
+                r.getCaseId(),
+                reviewer.id(),
+                "RESPONSE_PUBLICATION_" + req.decision().name(),
+                "Status publikasi tanggapan institusi ditetapkan menjadi " + req.decision().name() + ".",
+                null,
+                null,
+                Visibility.PRIVATE
+        ));
+
+        return new PublicationResult(r.getId(), r.getPublicationStatus());
+    }
+
+    @PostMapping("/resolutions/{id}/publication-decision")
+    @Transactional
+    public PublicationResult decideResolutionPublication(
+            @AuthenticationPrincipal AuthenticatedUser reviewer,
+            @PathVariable UUID id,
+            @Valid @RequestBody PublicationDecisionPayload req) {
+
+        Resolution r = resolutionRepository.findById(id)
+                .orElseThrow(() -> new BusinessException(
+                        HttpStatus.NOT_FOUND, "RESOLUTION_NOT_FOUND", "Tindak lanjut tidak ditemukan."));
+
+        r.decidePublication(req.decision());
+        resolutionRepository.save(r);
+
+        pubDecisionRepository.save(new PublicationDecision(
+                reviewer.id(), "RESOLUTION", r.getId(), req.decision(), req.reason().trim()));
+
+        eventRepository.save(new CaseEvent(
+                r.getCaseId(),
+                reviewer.id(),
+                "RESOLUTION_PUBLICATION_" + req.decision().name(),
+                "Status publikasi tindak lanjut korektif ditetapkan menjadi " + req.decision().name() + ".",
+                null,
+                null,
+                Visibility.PRIVATE
+        ));
+
+        return new PublicationResult(r.getId(), r.getPublicationStatus());
     }
 
     @PostMapping("/cases/{id}/close")

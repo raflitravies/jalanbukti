@@ -131,7 +131,9 @@ public class CitizenCaseController {
 
         boolean isOwner = c.getReporterId().equals(principal.id());
         boolean isPrivileged = principal.role() == Role.REVIEWER || principal.role() == Role.ADMIN;
-        boolean isAssignedInst = principal.role() == Role.INSTITUTION && c.getInstitutionId().equals(principal.id());
+        boolean isAssignedInst = principal.role() == Role.INSTITUTION
+                && c.getInstitutionId().equals(principal.id())
+                && c.getStatus().isVisibleToInstitution();
 
         if (!isOwner && !isPrivileged && !isAssignedInst) {
             throw new BusinessException(

@@ -8,3 +8,5 @@ spring:
 app:
   cookie:
     secure: true
+  storage:
+    require-supabase: true

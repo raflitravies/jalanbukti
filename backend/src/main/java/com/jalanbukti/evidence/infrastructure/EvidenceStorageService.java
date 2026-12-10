@@ -25,11 +25,19 @@ public class EvidenceStorageService {
     public EvidenceStorageService(
             @Value("${app.supabase.url:}") String supabaseUrl,
             @Value("${app.supabase.service-role-key:}") String serviceRoleKey,
-            @Value("${app.supabase.storage-bucket:jalanbukti-evidence}") String bucket) throws IOException {
+            @Value("${app.supabase.storage-bucket:jalanbukti-evidence}") String bucket,
+            @Value("${app.storage.require-supabase:false}") boolean requireSupabase) throws IOException {
         this.supabaseUrl = supabaseUrl.endsWith("/") ? supabaseUrl.substring(0, supabaseUrl.length() - 1) : supabaseUrl;
         this.serviceRoleKey = serviceRoleKey;
         this.bucket = bucket;
         this.httpClient = HttpClient.newHttpClient();
+
+        if (requireSupabase && !isSupabaseConfigured()) {
+            throw new IllegalStateException(
+                    "SUPABASE_URL dan SUPABASE_SERVICE_ROLE_KEY wajib diisi pada profil prod; "
+                            + "penyimpanan lokal tidak boleh dipakai untuk bukti.");
+        }
+
         this.localFallbackDir = Path.of(System.getProperty("java.io.tmpdir"), "jalanbukti-dev-storage");
         Files.createDirectories(this.localFallbackDir);
     }

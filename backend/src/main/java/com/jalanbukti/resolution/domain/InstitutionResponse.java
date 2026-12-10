@@ -40,9 +40,14 @@ public class InstitutionResponse {
         this.caseId = caseId;
         this.institutionUserId = institutionUserId;
         this.responseText = responseText;
-        this.visibility = Visibility.PUBLIC;
-        this.publicationStatus = PublicationStatus.APPROVED;
+        this.visibility = Visibility.PRIVATE;
+        this.publicationStatus = PublicationStatus.PENDING;
         this.submittedAt = Instant.now();
+    }
+
+    public void decidePublication(PublicationStatus decision) {
+        this.publicationStatus = decision;
+        this.visibility = (decision == PublicationStatus.APPROVED) ? Visibility.PUBLIC : Visibility.PRIVATE;
     }
 
     public UUID getId() { return id; }

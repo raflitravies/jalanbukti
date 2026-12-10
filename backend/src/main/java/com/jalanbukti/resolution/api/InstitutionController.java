@@ -21,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
 
@@ -61,7 +62,11 @@ public class InstitutionController {
 
     @GetMapping("/cases")
     public List<CaseSummaryDto> listAssignedCases(@AuthenticationPrincipal AuthenticatedUser inst) {
-        return caseRepository.findAllByInstitutionIdOrderByUpdatedAtDesc(inst.id())
+        var visible = Arrays.stream(CaseStatus.values())
+                .filter(CaseStatus::isVisibleToInstitution)
+                .toList();
+        return caseRepository
+                .findAllByInstitutionIdAndStatusInOrderByUpdatedAtDesc(inst.id(), visible)
                 .stream()
                 .map(CaseSummaryDto::from)
                 .toList();
@@ -188,7 +193,7 @@ public class InstitutionController {
         CaseEntity c = caseRepository.findById(caseId)
                 .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "CASE_NOT_FOUND", "Kasus tidak ditemukan."));
 
-        if (!c.getInstitutionId().equals(institutionId)) {
+        if (!c.getInstitutionId().equals(institutionId) || !c.getStatus().isVisibleToInstitution()) {
             throw new BusinessException(HttpStatus.FORBIDDEN, "ACCESS_DENIED", "Kasus ini tidak ditugaskan kepada institusi Anda.");
         }
         return c;

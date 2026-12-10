@@ -152,7 +152,9 @@ public class EvidenceService {
                     principal.role() == Role.REVIEWER ||
                             principal.role() == Role.ADMIN ||
                             c.getReporterId().equals(principal.id()) ||
-                            (principal.role() == Role.INSTITUTION && c.getInstitutionId().equals(principal.id()));
+                            (principal.role() == Role.INSTITUTION
+                                    && c.getInstitutionId().equals(principal.id())
+                                    && c.getStatus().isVisibleToInstitution());
         }
 
         if (!isPubliclyAllowed && !isAuthorizedActor) {
