@@ -11,8 +11,6 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.imageio.ImageIO;
-import java.awt.Color;
-import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -344,19 +342,28 @@ public class DemoDataSeeder implements CommandLineRunner {
 
     /** Gambar ilustrasi netral (tanpa teks/font) agar aman di container tanpa fontconfig. */
     private static byte[] placeholderPng(int shade) throws IOException {
-        BufferedImage img = new BufferedImage(640, 360, BufferedImage.TYPE_INT_RGB);
-        Graphics2D g = img.createGraphics();
-        g.setColor(new Color(130 + shade, 150 + shade, 170 + shade));
-        g.fillRect(0, 0, 640, 360);
-        g.setColor(new Color(70, 70, 75));
-        g.fillRect(0, 140, 640, 140);
-        g.setColor(new Color(235, 200, 60));
-        for (int x = 20; x < 640; x += 80) {
-            g.fillRect(x, 205, 40, 8);
+        int w = 640;
+        int h = 360;
+        BufferedImage img = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
+        int sky = rgb(130 + shade, 150 + shade, 170 + shade);
+        int asphalt = rgb(70, 70, 75);
+        int marking = rgb(235, 200, 60);
+
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                int color = sky;
+                if (y >= 140 && y < 280) color = asphalt;
+                if (y >= 205 && y < 213 && (x % 80) >= 20 && (x % 80) < 60) color = marking;
+                img.setRGB(x, y, color);
+            }
         }
-        g.dispose();
+
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         ImageIO.write(img, "png", out);
         return out.toByteArray();
+    }
+
+    private static int rgb(int r, int g, int b) {
+        return (r << 16) | (g << 8) | b;
     }
 }

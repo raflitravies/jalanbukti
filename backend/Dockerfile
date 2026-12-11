@@ -8,6 +8,10 @@ RUN ./mvnw clean package -DskipTests -B
 
 FROM eclipse-temurin:25-jre
 WORKDIR /app
+RUN useradd --system --create-home appuser
 COPY --from=builder /app/target/*.jar app.jar
+USER appuser
+ENV SPRING_PROFILES_ACTIVE=prod \
+    JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=70 -XX:+UseSerialGC -Djava.awt.headless=true"
 EXPOSE 8080
 ENTRYPOINT ["java", "-jar", "app.jar"]

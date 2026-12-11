@@ -81,6 +81,15 @@ public class AdminController {
             );
         }
 
+        List<String> emails = jdbc.queryForList("SELECT email FROM users WHERE id = ?", String.class, id);
+        if (!emails.isEmpty() && emails.getFirst().endsWith("@jalanbukti.demo")) {
+            throw new BusinessException(
+                    HttpStatus.UNPROCESSABLE_ENTITY,
+                    "DEMO_ACCOUNT_PROTECTED",
+                    "Akun demo tidak dapat dinonaktifkan."
+            );
+        }
+
         List<Boolean> current = jdbc.queryForList("SELECT active FROM users WHERE id = ?", Boolean.class, id);
         if (current.isEmpty()) {
             throw new BusinessException(HttpStatus.NOT_FOUND, "USER_NOT_FOUND", "Akun tidak ditemukan.");

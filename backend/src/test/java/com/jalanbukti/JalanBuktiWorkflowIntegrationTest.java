@@ -39,6 +39,27 @@ class JalanBuktiWorkflowIntegrationTest {
     private static final String CASE_JB003_WAITING = "44444444-4444-4444-4444-444444444403";
 
     @Test
+    void registerCreatesCitizenAndRejectsDuplicateEmail() throws Exception {
+        String body = """
+                {"name":"Warga Baru","email":"baru@jalanbukti.demo","password":"Passw0rd!"}
+                """;
+
+        mockMvc.perform(post("/api/v1/auth/register")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.role").value("CITIZEN"));
+        entityManager.flush();
+
+        mockMvc.perform(post("/api/v1/auth/register")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
     void institutionResponseIsNotPublicUntilReviewerApproves() throws Exception {
         Cookie institutionCookie = loginAs("institution@jalanbukti.demo");
         Cookie reviewerCookie = loginAs("reviewer@jalanbukti.demo");
@@ -307,5 +328,15 @@ class JalanBuktiWorkflowIntegrationTest {
 
         mockMvc.perform(get("/api/v1/auth/me").cookie(cookie))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void adminCannotDeactivateDemoAccounts() throws Exception {
+        Cookie admin = loginAs("admin@jalanbukti.demo");
+
+        mockMvc.perform(patch("/api/v1/admin/users/11111111-1111-1111-1111-111111111102/toggle-active")
+                        .cookie(admin)
+                        .with(csrf()))
+                .andExpect(status().isUnprocessableEntity());
     }
 }

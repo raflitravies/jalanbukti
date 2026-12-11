@@ -2,6 +2,7 @@ package com.jalanbukti.identity.api;
 
 import com.jalanbukti.identity.api.AuthDtos.LoginRequest;
 import com.jalanbukti.identity.api.AuthDtos.UserResponse;
+import com.jalanbukti.identity.domain.Role;
 import com.jalanbukti.identity.domain.User;
 import com.jalanbukti.identity.domain.UserRepository;
 import com.jalanbukti.identity.infrastructure.AuthenticatedUser;
@@ -9,25 +10,28 @@ import com.jalanbukti.identity.infrastructure.JwtAuthenticationFilter;
 import com.jalanbukti.identity.infrastructure.JwtService;
 import com.jalanbukti.identity.infrastructure.LoginRateLimiter;
 import com.jalanbukti.shared.exception.BusinessException;
+import io.jsonwebtoken.Claims;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.transaction.Transactional;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseCookie;
-import org.springframework.http.ResponseEntity;
+import org.springframework.http.*;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
-import io.jsonwebtoken.Claims;
-import jakarta.servlet.http.HttpServletRequest;
-import org.springframework.jdbc.core.JdbcTemplate;
+
 import java.sql.Timestamp;
 import java.util.Arrays;
-import java.util.Map;
+import java.util.UUID;
 
 @RestController
-@RequestMapping("/api/v1/auth")
+@RequestMapping(value = "/api/v1/auth", produces = MediaType.APPLICATION_JSON_VALUE)
 public class AuthController {
 
     private final UserRepository userRepository;
@@ -76,16 +80,7 @@ public class AuthController {
             );
         }
 
-        String token = jwtService.generateToken(user.getId(), user.getEmail(), user.getRole());
-        ResponseCookie cookie = ResponseCookie.from(JwtAuthenticationFilter.AUTH_COOKIE_NAME, token)
-                .httpOnly(true)
-                .secure(secureCookie)
-                .sameSite("Lax")
-                .path("/")
-                .maxAge(jwtService.getExpirationSeconds())
-                .build();
-
-        response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
+        attachAuthCookie(response, user);
 
         return ResponseEntity.ok(new UserResponse(
                 user.getId(),
@@ -144,6 +139,61 @@ public class AuthController {
         return ResponseEntity.noContent().build();
     }
 
+    public record RegisterRequest(
+            @NotBlank
+            @Size(max = 120)
+            @Pattern(
+                    regexp = "^[^<>\\x00-\\x1F\\x7F]*$",
+                    message = "Nama tidak boleh mengandung karakter <, >, atau karakter kontrol."
+            )
+            String name,
+            @NotBlank @Email @Size(max = 160) String email,
+            @NotBlank @Size(min = 8, max = 72) String password) {}
+
+    @PostMapping("/register")
+    @Transactional
+    public ResponseEntity<UserResponse> register(
+            @Valid @RequestBody RegisterRequest request,
+            HttpServletResponse response) {
+
+        String email = request.email().trim().toLowerCase();
+        rateLimiter.checkAllowed("register:" + email);
+
+        if (userRepository.findByEmailIgnoreCase(email).isPresent()) {
+            throw new BusinessException(
+                    HttpStatus.CONFLICT,
+                    "EMAIL_ALREADY_REGISTERED",
+                    "Email sudah terdaftar."
+            );
+        }
+
+        User user = userRepository.save(new User(
+                UUID.randomUUID(),
+                request.name().trim(),
+                email,
+                passwordEncoder.encode(request.password()),
+                Role.CITIZEN
+        ));
+
+        attachAuthCookie(response, user);
+
+//noinspection JvmTaintAnalysis
+        return ResponseEntity.status(HttpStatus.CREATED).body(new UserResponse(
+                user.getId(), user.getName(), user.getEmail(), user.getRole(), true));
+    }
+
+    private void attachAuthCookie(HttpServletResponse response, User user) {
+        String token = jwtService.generateToken(user.getId(), user.getEmail(), user.getRole());
+        ResponseCookie cookie = ResponseCookie.from(JwtAuthenticationFilter.AUTH_COOKIE_NAME, token)
+                .httpOnly(true)
+                .secure(secureCookie)
+                .sameSite("Lax")
+                .path("/")
+                .maxAge(jwtService.getExpirationSeconds())
+                .build();
+        response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
+    }
+
     private void revokeToken(String token) {
         try {
             Claims claims = jwtService.parseToken(token);
@@ -154,7 +204,7 @@ public class AuthController {
                 ON CONFLICT (jti) DO NOTHING
                 """, claims.getId(), Timestamp.from(claims.getExpiration().toInstant()));
         } catch (Exception ignored) {
-            // token sudah tidak valid; tidak ada yang perlu dicabut
+
         }
     }
 }
