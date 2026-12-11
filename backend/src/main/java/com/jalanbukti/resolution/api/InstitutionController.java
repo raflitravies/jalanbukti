@@ -120,7 +120,7 @@ public class InstitutionController {
                 c.getId(),
                 inst.id(),
                 "INSTITUTION_RESPONDED",
-                "Institusi menyampaikan tanggapan resmi (simulasi) atas laporan.",
+                "Institusi menyampaikan tanggapan awal / jadwal tindak lanjut.",
                 prev,
                 CaseStatus.IN_REVIEW,
                 Visibility.PUBLIC
@@ -138,11 +138,13 @@ public class InstitutionController {
             @RequestPart(value = "description", required = false) String description) {
 
         CaseEntity c = findAssignedCase(id, inst.id());
-        if (c.getStatus() != CaseStatus.CORRECTION && c.getStatus() != CaseStatus.WAITING_INSTITUTION) {
+        if (c.getStatus() != CaseStatus.CORRECTION
+                && c.getStatus() != CaseStatus.WAITING_INSTITUTION
+                && c.getStatus() != CaseStatus.IN_REVIEW) {
             throw new BusinessException(
                     HttpStatus.CONFLICT,
                     "INVALID_CASE_TRANSITION",
-                    "Unggah dokumen/bukti institusi hanya diizinkan pada status WAITING_INSTITUTION atau CORRECTION."
+                    "Unggah dokumen/bukti institusi tidak diizinkan pada status kasus saat ini."
             );
         }
 
@@ -157,11 +159,11 @@ public class InstitutionController {
             @Valid @RequestBody CorrectiveActionPayload req) {
 
         CaseEntity c = findAssignedCase(id, inst.id());
-        if (c.getStatus() != CaseStatus.CORRECTION) {
+        if (c.getStatus() != CaseStatus.CORRECTION && c.getStatus() != CaseStatus.IN_REVIEW) {
             throw new BusinessException(
                     HttpStatus.CONFLICT,
                     "INVALID_CASE_TRANSITION",
-                    "Tindakan korektif hanya boleh dikirim setelah reviewer meminta tindak lanjut (status CORRECTION)."
+                    "Konfirmasi penyelesaian perbaikan hanya boleh dikirim setelah tanggapan awal dikirim."
             );
         }
 
@@ -180,8 +182,10 @@ public class InstitutionController {
         }
 
         CaseStatus prev = c.getStatus();
-        c.transitionTo(CaseStatus.IN_REVIEW);
-        caseRepository.save(c);
+        if (prev != CaseStatus.IN_REVIEW) {
+            c.transitionTo(CaseStatus.IN_REVIEW);
+            caseRepository.save(c);
+        }
 
         resolutionRepository.save(new Resolution(
                 c.getId(),
@@ -194,7 +198,7 @@ public class InstitutionController {
                 c.getId(),
                 inst.id(),
                 "CORRECTIVE_ACTION_SUBMITTED",
-                "Institusi menyampaikan laporan tindakan korektif dan bukti tindak lanjut.",
+                "Institusi mengonfirmasi bahwa perbaikan telah selesai dilaksanakan.",
                 prev,
                 CaseStatus.IN_REVIEW,
                 Visibility.PUBLIC

@@ -128,6 +128,14 @@ public class ReviewerController {
             @Valid @RequestBody RequestInfoPayload req) {
 
         CaseEntity c = findCase(id);
+        if (!infoRequestRepository.findAllByCaseIdOrderByRequestedAtAsc(id).isEmpty()) {
+            throw new BusinessException(
+                    HttpStatus.CONFLICT,
+                    "INFO_REQUEST_LIMIT_REACHED",
+                    "Reviewer hanya dapat meminta informasi tambahan satu kali untuk setiap kasus."
+            );
+        }
+
         CaseStatus prev = c.getStatus();
         c.transitionTo(CaseStatus.NEEDS_INFO);
         caseRepository.save(c);
