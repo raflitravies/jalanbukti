@@ -104,6 +104,7 @@ export interface CaseEvent {
 
 export interface CitizenCaseDetailResponse {
   caseInfo: CaseSummaryDto;
+  evidences: Evidence[];
   informationRequests: InfoRequestDto[];
   events: CaseEvent[];
 }

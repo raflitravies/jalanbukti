@@ -2,6 +2,8 @@ package com.jalanbukti.casework.api;
 
 import com.jalanbukti.casework.api.CitizenCaseDtos.*;
 import com.jalanbukti.casework.domain.*;
+import com.jalanbukti.evidence.domain.Evidence;
+import com.jalanbukti.evidence.domain.EvidenceRepository;
 import com.jalanbukti.identity.domain.Role;
 import com.jalanbukti.identity.domain.User;
 import com.jalanbukti.identity.domain.UserRepository;
@@ -27,6 +29,7 @@ public class CitizenCaseController {
     private final CaseRepository caseRepository;
     private final CaseEventRepository eventRepository;
     private final InformationRequestRepository infoRequestRepository;
+    private final EvidenceRepository evidenceRepository;
     private final ProjectRepository projectRepository;
     private final WorkItemRepository workItemRepository;
     private final UserRepository userRepository;
@@ -35,12 +38,14 @@ public class CitizenCaseController {
             CaseRepository caseRepository,
             CaseEventRepository eventRepository,
             InformationRequestRepository infoRequestRepository,
+            EvidenceRepository evidenceRepository,
             ProjectRepository projectRepository,
             WorkItemRepository workItemRepository,
             UserRepository userRepository) {
         this.caseRepository = caseRepository;
         this.eventRepository = eventRepository;
         this.infoRequestRepository = infoRequestRepository;
+        this.evidenceRepository = evidenceRepository;
         this.projectRepository = projectRepository;
         this.workItemRepository = workItemRepository;
         this.userRepository = userRepository;
@@ -141,6 +146,8 @@ public class CitizenCaseController {
             );
         }
 
+        List<Evidence> evidences = evidenceRepository.findAllByCaseIdOrderBySubmittedAtAsc(id);
+
         List<InfoRequestDto> infoReqs = infoRequestRepository.findAllByCaseIdOrderByRequestedAtAsc(id)
                 .stream()
                 .map(InfoRequestDto::from)
@@ -148,7 +155,7 @@ public class CitizenCaseController {
 
         List<CaseEvent> events = eventRepository.findAllByCaseIdOrderByCreatedAtAsc(id);
 
-        return new CitizenCaseDetailResponse(CaseSummaryDto.from(c), infoReqs, events);
+        return new CitizenCaseDetailResponse(CaseSummaryDto.from(c), evidences, infoReqs, events);
     }
 
     @GetMapping("/{id}/information-requests")
