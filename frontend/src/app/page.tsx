@@ -5,6 +5,7 @@ import Link from "next/link";
 import { publicApi } from "@/lib/api";
 import type { ProjectSummary } from "@/types/api";
 import { Icon } from "@/components/ui";
+import { useAuth, roleHome } from "@/lib/auth-context";
 
 const LAYERS = [
   {
@@ -59,6 +60,14 @@ export default function LandingPage() {
   const [activeIdx, setActiveIdx] = useState(0);
   const [tilt, setTilt] = useState({ rotateX: 12, rotateY: -14 });
   const [projects, setProjects] = useState<ProjectSummary[]>([]);
+  const { user } = useAuth();
+
+  const reportHref = user
+      ? user.role === "CITIZEN"
+          ? "/cases/new"
+          : roleHome(user.role)
+      : "/login";
+  const workspaceHref = user ? roleHome(user.role) : "/login";
 
   useEffect(() => {
     publicApi.listProjects().then(setProjects).catch(() => setProjects([]));
@@ -98,13 +107,13 @@ export default function LandingPage() {
           <div className="relative z-10 max-w-6xl mx-auto flex flex-col gap-10">
             {/* Top Navbar */}
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
+              <Link href={workspaceHref} className="flex items-center gap-2.5">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src="/jalanbukti-logo.png" alt="JalanBukti" className="w-8 h-8 rounded-md shrink-0" />
                 <span className="font-headline text-headline-sm text-dark-on-surface">
                 JalanBukti
               </span>
-              </div>
+              </Link>
               <div className="flex items-center gap-4">
                 <Link
                     href="/projects"
@@ -113,10 +122,10 @@ export default function LandingPage() {
                   Jelajahi Proyek
                 </Link>
                 <Link
-                    href="/login"
+                    href={workspaceHref}
                     className="rounded-full bg-teal hover:bg-teal/90 text-light-on-secondary px-4 py-2 font-label text-label-md transition-colors"
                 >
-                  Masuk
+                  {user ? "Dasbor Saya" : "Masuk"}
                 </Link>
               </div>
             </div>
@@ -146,7 +155,7 @@ export default function LandingPage() {
 
                 <div className="flex flex-col sm:flex-row gap-2.5 pt-1 sm:max-w-md">
                   <Link
-                      href="/login"
+                      href={reportHref}
                       className="w-full min-h-12 rounded-full bg-amber hover:brightness-105 text-on-amber px-6 py-3 font-label text-label-lg shadow-sm flex items-center justify-center transition-all"
                   >
                     Buat Laporan
@@ -170,10 +179,7 @@ export default function LandingPage() {
 
               {/* Right Interactive 3D Isometric Stack */}
               <div className="lg:col-span-6 flex items-center justify-center py-4">
-                <div
-                    className="w-full max-w-md"
-                    style={{ perspective: "1100px" }}
-                >
+                <div className="w-full max-w-md" style={{ perspective: "1100px" }}>
                   <div
                       className="relative flex flex-col gap-3 transition-transform duration-200 ease-out"
                       style={{
@@ -311,7 +317,7 @@ export default function LandingPage() {
           <div className="rounded-xl bg-status-amber-bg border border-amber px-4 py-3 flex items-center gap-2.5">
             <Icon name="info" className="text-title-md text-status-amber-text shrink-0" />
             <p className="font-body text-body-sm text-status-amber-text">
-              Simulasi demonstrasi untuk TECHCOMFEST 2027.
+              Simulasi demo.
             </p>
           </div>
         </main>
@@ -321,7 +327,7 @@ export default function LandingPage() {
             className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-light-surface-container border-t border-soft-gray px-3 py-2 flex items-center justify-around"
         >
           <Link
-              href="/"
+              href={workspaceHref}
               className="flex flex-col items-center justify-center gap-0.5 min-h-12 px-3 text-teal"
           >
             <Icon name="home" className="text-headline-sm" />
@@ -335,18 +341,20 @@ export default function LandingPage() {
             <span className="font-label text-label-md">Proyek</span>
           </Link>
           <Link
-              href="/login"
+              href={reportHref}
               aria-label="Buat Laporan"
               className="-mt-7 w-14 h-14 rounded-full bg-amber text-on-amber shadow-lg flex items-center justify-center border-4 border-light-surface-container"
           >
             <Icon name="add" className="text-headline-md" />
           </Link>
           <Link
-              href="/login"
+              href={workspaceHref}
               className="flex flex-col items-center justify-center gap-0.5 min-h-12 px-3 text-light-on-surface-variant"
           >
             <Icon name="person" className="text-headline-sm" />
-            <span className="font-label text-label-md">Masuk</span>
+            <span className="font-label text-label-md">
+            {user ? "Dasbor" : "Masuk"}
+          </span>
           </Link>
         </nav>
       </div>

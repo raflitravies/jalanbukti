@@ -1,80 +1,252 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { RoleGuard } from "@/components/role-guard";
 import { citizenApi } from "@/lib/api";
 import type { CaseSummaryDto } from "@/types/api";
-import { Card, EmptyState, ErrorBanner, LinkButton, LoadingState, PageHeader } from "@/components/ui";
+import { EmptyState, ErrorBanner, Icon, LoadingState } from "@/components/ui";
 import { CaseStatusBadge } from "@/components/badges";
 import { formatDate } from "@/lib/format";
 
-function MyCases() {
-  const [cases, setCases] = useState<CaseSummaryDto[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
+const FILTERS = [
+    { key: "ALL", label: "Semua" },
+    { key: "SCREENING", label: "Screening" },
+    { key: "NEEDS_INFO", label: "Perlu Informasi" },
+    { key: "WAITING_INSTITUTION", label: "Menunggu Institusi" },
+    { key: "IN_REVIEW", label: "Dalam Peninjauan" },
+    { key: "CORRECTION", label: "Tindakan Korektif" },
+    { key: "CLOSED", label: "Ditutup" },
+] as const;
 
-  useEffect(() => {
-    citizenApi
-      .myCases()
-      .then(setCases)
-      .catch((e) => setError(e.message ?? "Gagal memuat laporan."));
-  }, []);
+function MyCasesWorkspace() {
+    const [cases, setCases] = useState<CaseSummaryDto[] | null>(null);
+    const [filter, setFilter] = useState<string>("ALL");
+    const [query, setQuery] = useState("");
+    const [error, setError] = useState<string | null>(null);
 
-  return (
-    <div className="flex flex-col gap-6">
-      <PageHeader
-        eyebrow="Laporan Saya"
-        title="Semua Laporan Saya"
-        actions={<LinkButton href="/cases/new" icon="add" variant="amber" className="!min-h-10 !py-2 hidden sm:inline-flex">Buat Laporan</LinkButton>}
-      />
+    useEffect(() => {
+        citizenApi
+            .myCases()
+            .then(setCases)
+            .catch((e) => setError(e.message ?? "Gagal memuat daftar laporan Anda."));
+    }, []);
 
-      {error && <ErrorBanner message={error} />}
-      {!cases && !error && <LoadingState label="Memuat laporan..." />}
+    const stats = useMemo(() => {
+        const list = cases ?? [];
+        return {
+            total: list.length,
+            active: list.filter((c) => c.status !== "CLOSED").length,
+            needsInfo: list.filter((c) => c.status === "NEEDS_INFO").length,
+            closed: list.filter((c) => c.status === "CLOSED").length,
+        };
+    }, [cases]);
 
-      {cases && cases.length === 0 && (
-        <EmptyState
-          icon="description"
-          title="Belum ada laporan"
-          description="Laporan yang Anda kirim akan muncul di sini."
-          action={
-            <LinkButton href="/cases/new" icon="add" variant="amber">
-              Buat Laporan Pertama
-            </LinkButton>
-          }
-        />
-      )}
+    const filtered = useMemo(() => {
+        if (!cases) return [];
+        return cases.filter((c) => {
+            const matchStatus = filter === "ALL" || c.status === filter;
+            const q = query.trim().toLowerCase();
+            const matchQuery =
+                !q ||
+                c.caseNumber.toLowerCase().includes(q) ||
+                c.title.toLowerCase().includes(q) ||
+                c.description.toLowerCase().includes(q);
+            return matchStatus && matchQuery;
+        });
+    }, [cases, filter, query]);
 
-      <div className="flex flex-col gap-3">
-        {cases?.map((c) => (
-          <Link key={c.id} href={`/cases/${c.id}`}>
-            <Card className="flex flex-col gap-2 hover:border-teal transition-colors">
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex flex-col gap-0.5 min-w-0">
-                  <span className="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">
-                    {c.caseNumber}
-                  </span>
-                  <span className="font-title text-title-md text-navy truncate">{c.title}</span>
+    return (
+        <div className="flex flex-col gap-6">
+            {/* Hero Banner */}
+            <section className="relative overflow-hidden rounded-2xl bg-deep-navy text-dark-on-surface p-6 md:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+                <div
+                    className="pointer-events-none absolute -right-12 -top-12 w-72 h-72 rounded-full opacity-25 blur-3xl"
+                    style={{ background: "radial-gradient(circle, #2DD4BF 0%, transparent 70%)" }}
+                    aria-hidden="true"
+                />
+                <div className="relative z-10 flex flex-col gap-1.5 max-w-xl">
+          <span className="font-mono text-mono-sm text-teal-bright uppercase tracking-wider">
+            Riwayat Pelaporan Warga
+          </span>
+                    <h1 className="font-headline text-headline-lg md:text-display-lg text-white">
+                        Laporan Infrastruktur Saya
+                    </h1>
+                    <p className="font-body text-body-md text-dark-on-surface-variant">
+                        Pantau status verifikasi, permintaan informasi tambahan, dan bukti tindak lanjut dari dinas terkait.
+                    </p>
                 </div>
-                <CaseStatusBadge status={c.status} />
-              </div>
-              <p className="font-body text-body-sm text-light-on-surface-variant line-clamp-2">
-                {c.description}
-              </p>
-              <span className="font-body text-body-sm text-light-on-surface-variant">
-                Diajukan {formatDate(c.createdAt)}
-              </span>
-            </Card>
-          </Link>
-        ))}
-      </div>
-    </div>
-  );
+
+                <div className="relative z-10 flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full lg:w-auto">
+                    <div className="relative w-full sm:w-64">
+                        <Icon
+                            name="search"
+                            className="absolute left-3.5 top-1/2 -translate-y-1/2 text-dark-on-surface-variant text-title-md"
+                        />
+                        <input
+                            type="search"
+                            value={query}
+                            onChange={(e) => setQuery(e.target.value)}
+                            placeholder="Cari nomor atau judul..."
+                            className="w-full rounded-full bg-navy/90 border border-dark-outline focus:border-teal-bright pl-10 pr-4 py-2.5 font-body text-body-sm text-white placeholder:text-dark-on-surface-variant focus:outline-none transition-colors"
+                        />
+                    </div>
+                    <Link
+                        href="/cases/new"
+                        className="inline-flex items-center justify-center gap-2 rounded-full bg-amber hover:brightness-105 text-on-amber px-5 py-2.5 font-label text-label-md shadow-sm transition-all shrink-0"
+                    >
+                        <Icon name="add_circle" className="text-body-md" />
+                        Buat Laporan
+                    </Link>
+                </div>
+            </section>
+
+            {/* 4-Column KPI Bento Strip */}
+            <section className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+                <div className="rounded-xl bg-light-surface-container border border-soft-gray p-4 flex items-center justify-between">
+                    <div>
+                        <p className="font-label text-label-sm text-light-on-surface-variant">Total Laporan</p>
+                        <p className="font-headline text-headline-lg text-navy tabular-nums mt-0.5">
+                            {stats.total}
+                        </p>
+                    </div>
+                    <span className="w-10 h-10 rounded-xl bg-status-blue-bg text-status-blue-text flex items-center justify-center">
+            <Icon name="description" className="text-title-md" />
+          </span>
+                </div>
+
+                <div className="rounded-xl bg-light-surface-container border border-soft-gray p-4 flex items-center justify-between">
+                    <div>
+                        <p className="font-label text-label-sm text-light-on-surface-variant">Sedang Berjalan</p>
+                        <p className="font-headline text-headline-lg text-teal tabular-nums mt-0.5">
+                            {stats.active}
+                        </p>
+                    </div>
+                    <span className="w-10 h-10 rounded-xl bg-status-teal-bg text-status-teal-text flex items-center justify-center">
+            <Icon name="pending_actions" className="text-title-md" />
+          </span>
+                </div>
+
+                <div className="rounded-xl bg-light-surface-container border border-soft-gray p-4 flex items-center justify-between">
+                    <div>
+                        <p className="font-label text-label-sm text-light-on-surface-variant">Perlu Respons Anda</p>
+                        <p className="font-headline text-headline-lg text-status-amber-text tabular-nums mt-0.5">
+                            {stats.needsInfo}
+                        </p>
+                    </div>
+                    <span className="w-10 h-10 rounded-xl bg-status-amber-bg text-status-amber-text flex items-center justify-center">
+            <Icon name="help" className="text-title-md" />
+          </span>
+                </div>
+
+                <div className="rounded-xl bg-light-surface-container border border-soft-gray p-4 flex items-center justify-between">
+                    <div>
+                        <p className="font-label text-label-sm text-light-on-surface-variant">Selesai Ditutup</p>
+                        <p className="font-headline text-headline-lg text-status-green-text tabular-nums mt-0.5">
+                            {stats.closed}
+                        </p>
+                    </div>
+                    <span className="w-10 h-10 rounded-xl bg-status-green-bg text-status-green-text flex items-center justify-center">
+            <Icon name="check_circle" className="text-title-md" />
+          </span>
+                </div>
+            </section>
+
+            {/* Filter Pills */}
+            <div className="flex items-center gap-2 overflow-x-auto pb-1">
+                {FILTERS.map((f) => {
+                    const active = filter === f.key;
+                    return (
+                        <button
+                            key={f.key}
+                            type="button"
+                            onClick={() => setFilter(f.key)}
+                            className={`shrink-0 rounded-full px-4 py-2 font-label text-label-md transition-all cursor-pointer ${
+                                active
+                                    ? "bg-deep-navy text-white shadow-sm"
+                                    : "bg-light-surface-container border border-soft-gray text-light-on-surface-variant hover:border-teal hover:text-navy"
+                            }`}
+                        >
+                            {f.label}
+                        </button>
+                    );
+                })}
+            </div>
+
+            {error && <ErrorBanner message={error} />}
+            {!cases && !error && <LoadingState label="Memuat laporan Anda..." />}
+
+            {cases && filtered.length === 0 && (
+                <EmptyState
+                    icon="post_add"
+                    title={cases.length === 0 ? "Belum ada laporan" : "Tidak ada laporan pada filter ini"}
+                    description={
+                        cases.length === 0
+                            ? "Mulai laporkan ketidaksesuaian infrastruktur yang Anda temukan di lapangan."
+                            : "Coba ubah filter status atau kata kunci pencarian."
+                    }
+                />
+            )}
+
+            {/* Bento Card Grid */}
+            {filtered.length > 0 && (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {filtered.map((c) => {
+                        const isApproved = c.publicationStatus === "APPROVED";
+                        return (
+                            <Link
+                                key={c.id}
+                                href={`/cases/${c.id}`}
+                                className="group rounded-2xl bg-light-surface-container border border-soft-gray hover:border-teal p-5 flex flex-col justify-between gap-4 transition-all hover:-translate-y-0.5 card-shadow-sm"
+                            >
+                                <div className="flex flex-col gap-3">
+                                    <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-mono-sm font-semibold text-teal bg-status-teal-bg px-2.5 py-0.5 rounded-md tabular-nums">
+                      {c.caseNumber}
+                    </span>
+                                        <CaseStatusBadge status={c.status} />
+                                    </div>
+
+                                    <div className="flex flex-col gap-1.5">
+                                        <h2 className="font-title text-title-md text-navy group-hover:text-teal transition-colors line-clamp-2">
+                                            {c.title}
+                                        </h2>
+                                        <p className="font-body text-body-sm text-light-on-surface-variant line-clamp-2">
+                                            {c.description}
+                                        </p>
+                                    </div>
+                                </div>
+
+                                <div className="pt-3 border-t border-light-outline-variant flex items-center justify-between gap-2">
+                  <span
+                      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-label text-label-sm ${
+                          isApproved
+                              ? "bg-status-teal-bg text-status-teal-text"
+                              : "bg-status-gray-bg text-status-gray-text"
+                      }`}
+                  >
+                    <Icon name={isApproved ? "public" : "schedule"} className="text-[14px]" />
+                      {isApproved ? "Publik" : "Moderasi"}
+                  </span>
+
+                                    <div className="flex items-center gap-1.5 text-light-on-surface-variant group-hover:text-teal transition-colors">
+                                        <span className="font-body text-body-sm">{formatDate(c.createdAt)}</span>
+                                        <Icon name="arrow_outward" className="text-body-md" />
+                                    </div>
+                                </div>
+                            </Link>
+                        );
+                    })}
+                </div>
+            )}
+        </div>
+    );
 }
 
 export default function MyCasesPage() {
-  return (
-    <RoleGuard allow={["CITIZEN"]}>
-      <MyCases />
-    </RoleGuard>
-  );
+    return (
+        <RoleGuard allow={["CITIZEN"]}>
+            <MyCasesWorkspace />
+        </RoleGuard>
+    );
 }

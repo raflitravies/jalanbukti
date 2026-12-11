@@ -2,14 +2,13 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useAuth } from "@/lib/auth-context";
+import { useAuth, roleHome } from "@/lib/auth-context";
 import { Icon } from "@/components/ui";
 
 interface NavItem {
   href: string;
   label: string;
   icon: string;
-  filled?: boolean;
 }
 
 const CITIZEN_NAV: NavItem[] = [
@@ -22,19 +21,19 @@ const CITIZEN_NAV: NavItem[] = [
 
 const REVIEWER_NAV: NavItem[] = [
   { href: "/reviewer", label: "Antrian", icon: "fact_check" },
-  { href: "/projects", label: "Proyek Publik", icon: "folder_open" },
+  { href: "/projects", label: "Proyek", icon: "folder_open" },
   { href: "/account", label: "Akun", icon: "person" },
 ];
 
 const INSTITUTION_NAV: NavItem[] = [
-  { href: "/institution", label: "Dasbor", icon: "account_balance" },
-  { href: "/projects", label: "Proyek Publik", icon: "folder_open" },
+  { href: "/institution", label: "Tugas Dinas", icon: "account_balance" },
+  { href: "/projects", label: "Proyek", icon: "folder_open" },
   { href: "/account", label: "Akun", icon: "person" },
 ];
 
 const ADMIN_NAV: NavItem[] = [
-  { href: "/admin", label: "Ringkasan", icon: "admin_panel_settings" },
-  { href: "/projects", label: "Proyek Publik", icon: "folder_open" },
+  { href: "/admin", label: "Sistem", icon: "admin_panel_settings" },
+  { href: "/projects", label: "Proyek", icon: "folder_open" },
   { href: "/account", label: "Akun", icon: "person" },
 ];
 
@@ -53,11 +52,27 @@ function navForRole(role: string | undefined): NavItem[] {
   }
 }
 
-export function AppShell({ children }: { children: React.ReactNode }) {
+function isFormOrWorkspaceRoute(pathname: string): boolean {
+  if (pathname === "/cases/new") return true;
+  if (pathname.startsWith("/cases/") && pathname !== "/cases/my") return true;
+  if (pathname.startsWith("/reviewer/cases/")) return true;
+  if (pathname.startsWith("/institution/cases/")) return true;
+  return false;
+}
+
+export function AppShell({
+                           children,
+                           hideNav,
+                         }: {
+  children: React.ReactNode;
+  hideNav?: boolean;
+}) {
   const { user, logout } = useAuth();
   const pathname = usePathname();
   const router = useRouter();
   const nav = navForRole(user?.role);
+  const homeHref = user ? roleHome(user.role) : "/";
+  const focusMode = hideNav ?? isFormOrWorkspaceRoute(pathname);
 
   async function handleLogout() {
     await logout();
@@ -65,111 +80,119 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="min-h-screen bg-light-surface flex">
-      {/* Desktop sidebar */}
-      <aside className="hidden md:flex md:w-64 md:flex-col md:fixed md:inset-y-0 bg-deep-navy text-dark-on-surface px-4 py-6 gap-6">
-        <Link href="/" className="flex items-center gap-2.5 px-2">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/jalanbukti-logo.png" alt="JalanBukti" className="w-8 h-8 rounded-md shrink-0" />
-          <span className="font-headline text-headline-sm text-dark-on-surface">JalanBukti</span>
-        </Link>
-        <nav className="flex flex-col gap-1">
-          {nav.map((item) => {
-            const active = pathname === item.href;
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`flex items-center gap-3 rounded-lg px-3 py-2.5 font-label text-label-lg transition-colors ${
-                  active
-                    ? "bg-navy text-dark-on-surface"
-                    : "text-dark-on-surface-variant hover:bg-navy/60"
-                }`}
-              >
-                <Icon name={item.icon} className="text-title-md" />
-                {item.label}
-              </Link>
-            );
-          })}
-        </nav>
-        <div className="mt-auto flex flex-col gap-2 border-t border-dark-outline pt-4">
-          {user && (
-            <div className="flex items-center gap-2 px-2">
-              <span className="w-9 h-9 rounded-full bg-navy flex items-center justify-center font-label text-label-md">
-                {user.name.slice(0, 1).toUpperCase()}
-              </span>
-              <div className="flex flex-col min-w-0">
-                <span className="font-title text-title-md text-dark-on-surface truncate">
-                  {user.name}
-                </span>
-                <span className="font-mono text-mono-sm text-dark-on-surface-variant truncate">
-                  {user.role}
-                </span>
-              </div>
+      <div className="min-h-screen bg-light-surface flex flex-col">
+        {/* Clean Minimalist Top Bar */}
+        <header className="max-w-7xl mx-auto w-full px-4 md:px-10 pt-5 pb-2 flex items-center justify-between gap-4">
+          <Link href={homeHref} className="flex items-center gap-2.5 group">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+                src="/jalanbukti-logo.png"
+                alt="JalanBukti"
+                className="w-9 h-9 rounded-xl shrink-0 shadow-sm transition-transform group-hover:scale-105"
+            />
+            <div className="flex flex-col">
+            <span className="font-headline text-headline-sm text-navy leading-none">
+              JalanBukti
+            </span>
+              <span className="font-mono text-[10px] text-teal tracking-wider uppercase mt-0.5">
+              Akuntabilitas Publik
+            </span>
             </div>
+          </Link>
+
+          {/* Right Controls: Hidden on Form/Workspace Focus Mode */}
+          {!focusMode && (
+              <div className="flex items-center gap-2">
+                {user && (
+                    <Link
+                        href="/account"
+                        className="flex items-center gap-2.5 rounded-full bg-light-surface-container border border-soft-gray hover:border-teal pl-1.5 pr-3.5 py-1 transition-all card-shadow-sm"
+                    >
+                <span className="w-7 h-7 rounded-full bg-deep-navy text-teal-bright flex items-center justify-center font-label text-label-sm">
+                  {user.name.slice(0, 1).toUpperCase()}
+                </span>
+                      <div className="hidden sm:flex flex-col text-left leading-tight">
+                  <span className="font-label text-label-sm text-navy max-w-[150px] truncate">
+                    {user.name}
+                  </span>
+                        <span className="font-mono text-[10px] text-teal">
+                    {user.role}
+                  </span>
+                      </div>
+                    </Link>
+                )}
+
+                <button
+                    type="button"
+                    onClick={handleLogout}
+                    title="Keluar"
+                    className="inline-flex items-center gap-1.5 rounded-full bg-light-surface-container border border-soft-gray hover:border-brand-red/50 hover:bg-status-red-bg text-light-on-surface-variant hover:text-brand-red px-3.5 py-2 font-label text-label-sm transition-colors cursor-pointer card-shadow-sm"
+                >
+                  <Icon name="logout" className="text-body-md" />
+                  <span className="hidden sm:inline">Keluar</span>
+                </button>
+              </div>
           )}
-          <button
-            onClick={handleLogout}
-            className="flex items-center gap-3 rounded-lg px-3 py-2.5 font-label text-label-lg text-dark-on-surface-variant hover:bg-navy/60"
-          >
-            <Icon name="logout" className="text-title-md" />
-            Keluar
-          </button>
-        </div>
-      </aside>
+        </header>
 
-      {/* Mobile top bar */}
-      <header className="md:hidden fixed top-0 inset-x-0 z-30 bg-deep-navy text-dark-on-surface px-4 py-3 flex items-center justify-between">
-        <Link href="/" className="flex items-center gap-2">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/jalanbukti-logo.png" alt="JalanBukti" className="w-7 h-7 rounded-md shrink-0" />
-          <span className="font-headline text-headline-sm">JalanBukti</span>
-        </Link>
-        {user && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-navy px-3 py-1 font-label text-label-sm text-dark-on-surface-variant">
-            {user.role}
-          </span>
-        )}
-      </header>
+        {/* Main Content Workspace */}
+        <main
+            className={`flex-1 pt-4 md:pt-6 px-4 md:px-10 max-w-7xl mx-auto w-full ${
+                focusMode ? "pb-12" : "pb-28 md:pb-32"
+            }`}
+        >
+          {children}
+        </main>
 
-      <main className="flex-1 md:ml-64 pt-16 pb-24 md:pt-8 md:pb-10 px-4 md:px-10 max-w-6xl mx-auto w-full">
-        {children}
-      </main>
-
-      {/* Mobile bottom nav */}
-      <nav
-        aria-label="Navigasi bawah"
-        className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-light-surface-container border-t border-soft-gray px-3 py-2 flex items-center justify-around"
-      >
-        {nav.map((item) => {
-          const active = pathname === item.href;
-          const isFab = item.icon === "add";
-          if (isFab) {
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                aria-label={item.label}
-                className="-mt-7 w-14 h-14 rounded-full bg-amber text-on-amber shadow-lg flex items-center justify-center border-4 border-light-surface-container"
+        {/* Floating Glass Pill Navigation Dock (Hidden on Form/Workspace Pages) */}
+        {!focusMode && nav.length > 0 && (
+            <div className="fixed bottom-5 inset-x-0 z-40 flex justify-center px-4 pointer-events-none">
+              <nav
+                  aria-label="Navigasi ruang kerja"
+                  className="pointer-events-auto inline-flex items-center gap-1 sm:gap-1.5 rounded-full bg-deep-navy/95 backdrop-blur-xl border border-white/15 p-1.5 shadow-[0_20px_50px_rgba(14,27,42,0.35)]"
               >
-                <Icon name="add" className="text-headline-md" />
-              </Link>
-            );
-          }
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={`flex flex-col items-center justify-center gap-0.5 min-h-12 px-2 ${
-                active ? "text-teal" : "text-light-on-surface-variant"
-              }`}
-            >
-              <Icon name={item.icon} className="text-headline-sm" />
-              <span className="font-label text-label-md">{item.label}</span>
-            </Link>
-          );
-        })}
-      </nav>
-    </div>
+                {nav.map((item) => {
+                  const isRootRole =
+                      item.href === "/dashboard" ||
+                      item.href === "/reviewer" ||
+                      item.href === "/institution" ||
+                      item.href === "/admin";
+                  const active = isRootRole
+                      ? pathname === item.href
+                      : pathname === item.href || pathname.startsWith(item.href);
+                  const isCta = item.href === "/cases/new";
+
+                  if (isCta) {
+                    return (
+                        <Link
+                            key={item.href}
+                            href={item.href}
+                            className="inline-flex items-center gap-1.5 rounded-full bg-amber hover:brightness-105 text-on-amber px-4 py-2.5 font-label text-label-md shadow-sm transition-all"
+                        >
+                          <Icon name="add" className="text-body-md" />
+                          <span>{item.label}</span>
+                        </Link>
+                    );
+                  }
+
+                  return (
+                      <Link
+                          key={item.href}
+                          href={item.href}
+                          className={`inline-flex items-center gap-2 rounded-full px-3.5 sm:px-4 py-2.5 font-label text-label-md transition-all ${
+                              active
+                                  ? "bg-teal text-white shadow-sm"
+                                  : "text-dark-on-surface-variant hover:text-white hover:bg-white/10"
+                          }`}
+                      >
+                        <Icon name={item.icon} className="text-body-md" />
+                        <span className="hidden xs:inline sm:inline">{item.label}</span>
+                      </Link>
+                  );
+                })}
+              </nav>
+            </div>
+        )}
+      </div>
   );
 }

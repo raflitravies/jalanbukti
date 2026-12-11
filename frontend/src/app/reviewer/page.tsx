@@ -4,106 +4,243 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { RoleGuard } from "@/components/role-guard";
 import { reviewerApi } from "@/lib/api";
-import type { CaseStatus, CaseSummaryDto } from "@/types/api";
-import { Card, EmptyState, ErrorBanner, LoadingState, PageHeader } from "@/components/ui";
-import { CaseStatusBadge, PublicationBadge } from "@/components/badges";
+import type { CaseSummaryDto } from "@/types/api";
+import { EmptyState, ErrorBanner, Icon, LoadingState } from "@/components/ui";
+import { CaseStatusBadge } from "@/components/badges";
 import { formatDate } from "@/lib/format";
 
-const FILTERS: { label: string; value: CaseStatus | "ALL" }[] = [
-  { label: "Semua", value: "ALL" },
-  { label: "Screening", value: "SCREENING" },
-  { label: "Perlu Informasi", value: "NEEDS_INFO" },
-  { label: "Menunggu Institusi", value: "WAITING_INSTITUTION" },
-  { label: "Dalam Peninjauan", value: "IN_REVIEW" },
-  { label: "Tindakan Korektif", value: "CORRECTION" },
-  { label: "Ditutup", value: "CLOSED" },
-];
+const FILTERS = [
+    { key: "ALL", label: "Semua" },
+    { key: "SCREENING", label: "Screening" },
+    { key: "NEEDS_INFO", label: "Perlu Informasi" },
+    { key: "WAITING_INSTITUTION", label: "Menunggu Institusi" },
+    { key: "IN_REVIEW", label: "Dalam Peninjauan" },
+    { key: "CORRECTION", label: "Tindakan Korektif" },
+    { key: "CLOSED", label: "Ditutup" },
+] as const;
 
-function ReviewerQueue() {
-  const [cases, setCases] = useState<CaseSummaryDto[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [filter, setFilter] = useState<CaseStatus | "ALL">("ALL");
+function ReviewerWorkspace() {
+    const [cases, setCases] = useState<CaseSummaryDto[] | null>(null);
+    const [filter, setFilter] = useState<string>("ALL");
+    const [query, setQuery] = useState("");
+    const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    reviewerApi
-      .queue()
-      .then(setCases)
-      .catch((e) => setError(e.message ?? "Gagal memuat antrian."));
-  }, []);
+    useEffect(() => {
+        reviewerApi
+            .queue()
+            .then(setCases)
+            .catch((e) => setError(e.message ?? "Gagal memuat antrian pemeriksaan."));
+    }, []);
 
-  const filtered = useMemo(
-    () => (cases ?? []).filter((c) => filter === "ALL" || c.status === filter),
-    [cases, filter]
-  );
+    const stats = useMemo(() => {
+        const list = cases ?? [];
+        return {
+            total: list.length,
+            screening: list.filter((c) => c.status === "SCREENING").length,
+            inReview: list.filter((c) => c.status === "IN_REVIEW" || c.status === "CORRECTION").length,
+            pendingPub: list.filter((c) => c.publicationStatus !== "APPROVED").length,
+        };
+    }, [cases]);
 
-  return (
-    <div className="flex flex-col gap-6">
-      <PageHeader
-        eyebrow="Reviewer"
-        title="Antrian Peninjauan"
-        subtitle="Kasus yang memerlukan tindakan reviewer independen."
-      />
+    const filtered = useMemo(() => {
+        if (!cases) return [];
+        return cases.filter((c) => {
+            const matchStatus = filter === "ALL" || c.status === filter;
+            const q = query.trim().toLowerCase();
+            const matchQuery =
+                !q ||
+                c.caseNumber.toLowerCase().includes(q) ||
+                c.title.toLowerCase().includes(q) ||
+                c.description.toLowerCase().includes(q);
+            return matchStatus && matchQuery;
+        });
+    }, [cases, filter, query]);
 
-      {error && <ErrorBanner message={error} />}
+    return (
+        <div className="flex flex-col gap-6">
+            {/* Editorial Dark Hero Banner */}
+            <section className="relative overflow-hidden rounded-2xl bg-deep-navy text-dark-on-surface p-6 md:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+                <div
+                    className="pointer-events-none absolute -right-12 -top-12 w-72 h-72 rounded-full opacity-25 blur-3xl"
+                    style={{ background: "radial-gradient(circle, #2DD4BF 0%, transparent 70%)" }}
+                    aria-hidden="true"
+                />
+                <div className="relative z-10 flex flex-col gap-1.5 max-w-xl">
 
-      <div className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1">
-        {FILTERS.map((f) => (
-          <button
-            key={f.value}
-            onClick={() => setFilter(f.value)}
-            className={`shrink-0 min-h-10 rounded-full border px-4 py-1.5 font-label text-label-md transition-colors ${
-              filter === f.value
-                ? "bg-navy text-dark-on-surface border-navy"
-                : "bg-light-surface-container border-soft-gray text-charcoal"
-            }`}
-          >
-            {f.label}
-          </button>
-        ))}
-      </div>
+                    <h1 className="font-headline text-headline-lg md:text-display-lg text-white">
+                        Antrian Peninjauan & Moderasi
+                    </h1>
+                    <p className="font-body text-body-md text-dark-on-surface-variant">
+                        Verifikasi kelengkapan laporan warga, kelola kelayakan publikasi, dan awasi tindak lanjut institusi.
+                    </p>
+                </div>
 
-      {!cases && !error && <LoadingState label="Memuat antrian..." />}
+                {/* Search Input inside Hero */}
+                <div className="relative z-10 w-full lg:w-80">
+                    <Icon
+                        name="search"
+                        className="absolute left-3.5 top-1/2 -translate-y-1/2 text-dark-on-surface-variant text-title-md"
+                    />
+                    <input
+                        type="search"
+                        value={query}
+                        onChange={(e) => setQuery(e.target.value)}
+                        placeholder="Cari kode kasus atau judul..."
+                        className="w-full rounded-full bg-navy/90 border border-dark-outline focus:border-teal-bright pl-10 pr-4 py-2.5 font-body text-body-sm text-white placeholder:text-dark-on-surface-variant focus:outline-none transition-colors"
+                    />
+                </div>
+            </section>
 
-      {cases && filtered.length === 0 && (
-        <EmptyState icon="fact_check" title="Tidak ada kasus pada filter ini" />
-      )}
+            {/* 4-Column KPI Bento Strip */}
+            <section className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+                <div className="rounded-xl bg-light-surface-container border border-soft-gray p-4 flex items-center justify-between">
+                    <div>
+                        <p className="font-label text-label-sm text-light-on-surface-variant">Total Kasus</p>
+                        <p className="font-headline text-headline-lg text-navy tabular-nums mt-0.5">
+                            {stats.total}
+                        </p>
+                    </div>
+                    <span className="w-10 h-10 rounded-xl bg-status-blue-bg text-status-blue-text flex items-center justify-center">
+            <Icon name="folder_managed" className="text-title-md" />
+          </span>
+                </div>
 
-      <div className="flex flex-col gap-3">
-        {filtered.map((c) => (
-          <Link key={c.id} href={`/reviewer/cases/${c.id}`}>
-            <Card className="flex flex-col gap-2 hover:border-teal transition-colors">
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex flex-col gap-0.5 min-w-0">
-                  <span className="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">
-                    {c.caseNumber}
+                <div className="rounded-xl bg-light-surface-container border border-soft-gray p-4 flex items-center justify-between">
+                    <div>
+                        <p className="font-label text-label-sm text-light-on-surface-variant">Perlu Screening</p>
+                        <p className="font-headline text-headline-lg text-teal tabular-nums mt-0.5">
+                            {stats.screening}
+                        </p>
+                    </div>
+                    <span className="w-10 h-10 rounded-xl bg-status-teal-bg text-status-teal-text flex items-center justify-center">
+            <Icon name="rule" className="text-title-md" />
+          </span>
+                </div>
+
+                <div className="rounded-xl bg-light-surface-container border border-soft-gray p-4 flex items-center justify-between">
+                    <div>
+                        <p className="font-label text-label-sm text-light-on-surface-variant">Evaluasi & Koreksi</p>
+                        <p className="font-headline text-headline-lg text-status-purple-text tabular-nums mt-0.5">
+                            {stats.inReview}
+                        </p>
+                    </div>
+                    <span className="w-10 h-10 rounded-xl bg-status-purple-bg text-status-purple-text flex items-center justify-center">
+            <Icon name="rate_review" className="text-title-md" />
+          </span>
+                </div>
+
+                <div className="rounded-xl bg-light-surface-container border border-soft-gray p-4 flex items-center justify-between">
+                    <div>
+                        <p className="font-label text-label-sm text-light-on-surface-variant">Menunggu Publikasi</p>
+                        <p className="font-headline text-headline-lg text-status-amber-text tabular-nums mt-0.5">
+                            {stats.pendingPub}
+                        </p>
+                    </div>
+                    <span className="w-10 h-10 rounded-xl bg-status-amber-bg text-status-amber-text flex items-center justify-center">
+            <Icon name="visibility_off" className="text-title-md" />
+          </span>
+                </div>
+            </section>
+
+            {/* Filter Pills */}
+            <div className="flex items-center gap-2 overflow-x-auto pb-1">
+                {FILTERS.map((f) => {
+                    const active = filter === f.key;
+                    return (
+                        <button
+                            key={f.key}
+                            type="button"
+                            onClick={() => setFilter(f.key)}
+                            className={`shrink-0 rounded-full px-4 py-2 font-label text-label-md transition-all cursor-pointer ${
+                                active
+                                    ? "bg-deep-navy text-white shadow-sm"
+                                    : "bg-light-surface-container border border-soft-gray text-light-on-surface-variant hover:border-teal hover:text-navy"
+                            }`}
+                        >
+                            {f.label}
+                        </button>
+                    );
+                })}
+            </div>
+
+            {error && <ErrorBanner message={error} />}
+            {!cases && !error && <LoadingState label="Memuat antrian peninjauan..." />}
+
+            {cases && filtered.length === 0 && (
+                <EmptyState
+                    icon="inbox"
+                    title="Tidak ada kasus pada filter ini"
+                    description="Coba ubah filter status atau kata kunci pencarian untuk melihat kasus lain."
+                />
+            )}
+
+            {/* Multi-Column Bento Card Grid (Replaces Old Vertical List) */}
+            {filtered.length > 0 && (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {filtered.map((c) => {
+                        const isApproved = c.publicationStatus === "APPROVED";
+                        return (
+                            <Link
+                                key={c.id}
+                                href={`/reviewer/cases/${c.id}`}
+                                className="group rounded-2xl bg-light-surface-container border border-soft-gray hover:border-teal p-5 flex flex-col justify-between gap-4 transition-all hover:-translate-y-0.5 card-shadow-sm"
+                            >
+                                <div className="flex flex-col gap-3">
+                                    {/* Top Row: Case Code + Status */}
+                                    <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-mono-sm font-semibold text-teal bg-status-teal-bg px-2.5 py-0.5 rounded-md tabular-nums">
+                      {c.caseNumber}
+                    </span>
+                                        <CaseStatusBadge status={c.status} />
+                                    </div>
+
+                                    {/* Title & Excerpt */}
+                                    <div className="flex flex-col gap-1.5">
+                                        <h2 className="font-title text-title-md text-navy group-hover:text-teal transition-colors line-clamp-2">
+                                            {c.title}
+                                        </h2>
+                                        <p className="font-body text-body-sm text-light-on-surface-variant line-clamp-2">
+                                            {c.description}
+                                        </p>
+                                    </div>
+                                </div>
+
+                                {/* Bottom Footer: Publication Badge + Date + Action Arrow */}
+                                <div className="pt-3 border-t border-light-outline-variant flex items-center justify-between gap-2">
+                  <span
+                      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-label text-label-sm ${
+                          isApproved
+                              ? "bg-status-teal-bg text-status-teal-text"
+                              : "bg-status-gray-bg text-status-gray-text"
+                      }`}
+                  >
+                    <Icon
+                        name={isApproved ? "public" : "lock"}
+                        className="text-[14px]"
+                    />
+                      {isApproved ? "Dipublikasikan" : "Menunggu Publikasi"}
                   </span>
-                  <span className="font-title text-title-md text-navy truncate">{c.title}</span>
+
+                                    <div className="flex items-center gap-1.5 text-light-on-surface-variant group-hover:text-teal transition-colors">
+                    <span className="font-body text-body-sm">
+                      {formatDate(c.createdAt)}
+                    </span>
+                                        <Icon name="arrow_outward" className="text-body-md" />
+                                    </div>
+                                </div>
+                            </Link>
+                        );
+                    })}
                 </div>
-                <div className="flex flex-col items-end gap-1 shrink-0">
-                  <CaseStatusBadge status={c.status} />
-                </div>
-              </div>
-              <p className="font-body text-body-sm text-light-on-surface-variant line-clamp-2">
-                {c.description}
-              </p>
-              <div className="flex items-center justify-between pt-2 border-t border-light-outline-variant">
-                <PublicationBadge status={c.publicationStatus} />
-                <span className="font-body text-body-sm text-light-on-surface-variant">
-                  {formatDate(c.createdAt)}
-                </span>
-              </div>
-            </Card>
-          </Link>
-        ))}
-      </div>
-    </div>
-  );
+            )}
+        </div>
+    );
 }
 
-export default function ReviewerQueuePage() {
-  return (
-    <RoleGuard allow={["REVIEWER"]}>
-      <ReviewerQueue />
-    </RoleGuard>
-  );
+export default function ReviewerPage() {
+    return (
+        <RoleGuard allow={["REVIEWER"]}>
+            <ReviewerWorkspace />
+        </RoleGuard>
+    );
 }

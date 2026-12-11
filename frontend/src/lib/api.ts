@@ -113,6 +113,13 @@ export const authApi = {
     register: (name: string, email: string, password: string) =>
         request<UserResponse>("/auth/register", { method: "POST", json: { name, email, password } }),
     me: () => request<UserResponse>("/auth/me"),
+    updateProfile: (name: string) =>
+        request<UserResponse>("/auth/profile", { method: "PATCH", json: { name } }),
+    changePassword: (currentPassword: string, newPassword: string) =>
+        request<void>("/auth/change-password", {
+            method: "POST",
+            json: { currentPassword, newPassword },
+        }),
     logout: () => request<void>("/auth/logout", { method: "POST" }),
 };
 
@@ -272,3 +279,47 @@ export const institutionApi = {
 };
 
 export type { Resolution };
+
+// ---------------------------------------------------------------------------
+// Admin
+// ---------------------------------------------------------------------------
+export interface AdminUserItem {
+    id: string;
+    name: string;
+    email: string;
+    role: "CITIZEN" | "REVIEWER" | "INSTITUTION" | "ADMIN";
+    active: boolean;
+    createdAt: string | null;
+}
+
+export interface AuditLogItem {
+    id: string;
+    caseNumber: string | null;
+    actorName: string;
+    actorRole: string;
+    eventType: string;
+    description: string;
+    previousStatus: string | null;
+    newStatus: string | null;
+    visibility: string;
+    createdAt: string | null;
+}
+
+export const adminApi = {
+    listUsers: () => request<AdminUserItem[]>("/admin/users"),
+    createUser: (payload: {
+        name: string;
+        email: string;
+        password: string;
+        role: "REVIEWER" | "INSTITUTION" | "ADMIN";
+    }) => request<AdminUserItem>("/admin/users", { method: "POST", json: payload }),
+    toggleUserActive: (id: string) =>
+        request<{ id: string; active: boolean }>(`/admin/users/${id}/toggle-active`, {
+            method: "PATCH",
+        }),
+    deleteUser: (id: string) =>
+        request<{ id: string; deleted: boolean }>(`/admin/users/${id}`, {
+            method: "DELETE",
+        }),
+    listAuditLogs: () => request<AuditLogItem[]>("/admin/audit-logs"),
+};
