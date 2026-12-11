@@ -28,6 +28,7 @@ export default function AccountPage() {
         if (!loading && !user) {
             router.replace("/login");
         } else if (user) {
+
             setName(user.name);
         }
     }, [loading, user, router]);
