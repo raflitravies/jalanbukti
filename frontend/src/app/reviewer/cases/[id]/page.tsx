@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { use } from "react";
+import Link from "next/link";
 import { RoleGuard } from "@/components/role-guard";
 import { reviewerApi, ApiError } from "@/lib/api";
 import type { ClosureOutcome, FullCaseWorkspaceResponse } from "@/types/api";
@@ -38,11 +39,14 @@ const OUTCOMES: { value: ClosureOutcome; label: string }[] = [
   { value: "INSUFFICIENT_EVIDENCE", label: "Bukti Tidak Memadai" },
 ];
 
+type ActionTab = "PRIMARY" | "INFO" | "PUBLICATION" | "CLOSE";
+
 function ReviewerWorkspace({ id }: { id: string }) {
   const [data, setData] = useState<FullCaseWorkspaceResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [activeTab, setActiveTab] = useState<ActionTab>("PRIMARY");
 
   // form state
   const [screenNotes, setScreenNotes] = useState("");
@@ -60,7 +64,14 @@ function ReviewerWorkspace({ id }: { id: string }) {
   function load() {
     reviewerApi
         .getCase(id)
-        .then(setData)
+        .then((res) => {
+          setData(res);
+          if (res.caseInfo.status === "CLOSED") {
+            setActiveTab("PUBLICATION");
+          } else {
+            setActiveTab("PRIMARY");
+          }
+        })
         .catch((e) => setError(e.message ?? "Kasus tidak ditemukan."));
   }
 
@@ -84,8 +95,15 @@ function ReviewerWorkspace({ id }: { id: string }) {
   if (error && !data) return <ErrorBanner message={error} />;
   if (!data) return <LoadingState label="Memuat ruang kerja kasus..." />;
 
-  const { caseInfo, evidences, informationRequests, institutionResponses, reviews, resolutions, events } =
-      data;
+  const {
+    caseInfo,
+    evidences,
+    informationRequests,
+    institutionResponses,
+    reviews,
+    resolutions,
+    events,
+  } = data;
   const status = caseInfo.status;
 
   // Institusi sudah kirim tanggapan awal (jadwal), namun belum kirim konfirmasi selesai perbaikan
@@ -98,8 +116,47 @@ function ReviewerWorkspace({ id }: { id: string }) {
       status === "CLOSED" ||
       (status === "IN_REVIEW" && institutionResponses.length === 0);
 
+  const canRequestInfo =
+      (status === "SCREENING" || (status === "IN_REVIEW" && !waitingInstitutionSecondFeedback)) &&
+      informationRequests.length === 0;
+
+  const showActionTabs =
+      status === "SCREENING" ||
+      (status === "IN_REVIEW" && !waitingInstitutionSecondFeedback) ||
+      status === "CLOSED";
+
+  const tabs: { key: ActionTab; label: string; icon: string }[] = [];
+  if (status === "SCREENING") {
+    tabs.push({ key: "PRIMARY", label: "Screening & Teruskan", icon: "fact_check" });
+    if (canRequestInfo) tabs.push({ key: "INFO", label: "Minta Info Pelapor", icon: "help" });
+    tabs.push({ key: "CLOSE", label: "Tutup Kasus", icon: "task_alt" });
+  } else if (status === "IN_REVIEW" && !waitingInstitutionSecondFeedback) {
+    tabs.push({ key: "PRIMARY", label: "Penilaian & Koreksi", icon: "rate_review" });
+    if (canRequestInfo) tabs.push({ key: "INFO", label: "Minta Info Pelapor", icon: "help" });
+    if (canDecidePublication) tabs.push({ key: "PUBLICATION", label: "Publikasi", icon: "public" });
+    tabs.push({ key: "CLOSE", label: "Tutup Kasus", icon: "task_alt" });
+  } else if (status === "CLOSED" && canDecidePublication) {
+    tabs.push({ key: "PUBLICATION", label: "Keputusan Publikasi", icon: "public" });
+  }
+
+  const currentTab = tabs.some((t) => t.key === activeTab)
+      ? activeTab
+      : tabs[0]?.key ?? "PRIMARY";
+
   return (
-      <div className="flex flex-col gap-6 max-w-6xl mx-auto">
+      <div className="flex flex-col gap-6 max-w-4xl mx-auto">
+        {/* Top Bar: Tombol Kembali */}
+        <div className="flex items-center justify-between gap-3">
+          <Link
+              href="/reviewer"
+              className="inline-flex items-center gap-2 rounded-full bg-light-surface-container border border-soft-gray hover:border-teal hover:bg-light-secondary-container/40 text-navy px-4 py-2 font-label text-label-sm transition-colors card-shadow-sm"
+          >
+            <Icon name="arrow_back" className="text-body-md text-teal" />
+            <span>Kembali ke Antrian</span>
+          </Link>
+        </div>
+
+        {/* Header Kasus */}
         <div className="flex flex-col gap-2">
           <div className="flex items-center gap-2 flex-wrap">
           <span className="font-mono text-mono-md text-light-on-surface-variant tabular-nums">
@@ -115,23 +172,363 @@ function ReviewerWorkspace({ id }: { id: string }) {
         {error && <ErrorBanner message={error} />}
         {notice && <SuccessBanner message={notice} />}
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* ============ LEFT: read content (evidence, history, timeline) ============ */}
-          <div className="lg:col-span-7 flex flex-col gap-6 min-w-0">
-            <section className="flex flex-col gap-3">
-              <h2 className="font-headline text-headline-sm text-navy">Bukti ({evidences.length})</h2>
-              {evidences.length === 0 && (
-                  <p className="font-body text-body-sm text-light-on-surface-variant">
-                    Belum ada bukti yang diunggah untuk kasus ini.
-                  </p>
+        {/* Banner Status Menunggu */}
+        {status === "WAITING_INSTITUTION" && (
+            <Card className="flex items-center gap-3 bg-status-blue-bg border-none">
+              <Icon name="hourglass_top" className="text-title-md text-status-blue-text shrink-0" />
+              <p className="font-body text-body-sm text-status-blue-text">
+                Menunggu tanggapan awal dari institusi penanggung jawab.
+              </p>
+            </Card>
+        )}
+
+        {waitingInstitutionSecondFeedback && (
+            <Card className="flex items-start gap-3 bg-status-amber-bg border-none">
+              <Icon name="hourglass_top" className="text-title-md text-status-amber-text shrink-0 mt-0.5" />
+              <div className="flex flex-col gap-1">
+                <p className="font-label text-label-md text-status-amber-text">
+                  Menunggu Konfirmasi Penyelesaian Institusi
+                </p>
+                <p className="font-body text-body-sm text-status-amber-text">
+                  Institusi telah mengirim tanggapan awal. Tombol publikasi dan penutupan kasus akan terbuka setelah institusi mengirim konfirmasi kedua bahwa perbaikan sudah selesai.
+                </p>
+              </div>
+            </Card>
+        )}
+
+        {status === "CORRECTION" && (
+            <Card className="flex items-center gap-3 bg-status-amber-bg border-none">
+              <Icon name="hourglass_top" className="text-title-md text-status-amber-text shrink-0" />
+              <p className="font-body text-body-sm text-status-amber-text">
+                Menunggu tindakan korektif dan bukti tindak lanjut dari institusi.
+              </p>
+            </Card>
+        )}
+
+        {/* Panel Aksi Ringkas (Tabbed Card) */}
+        {showActionTabs && tabs.length > 0 && (
+            <Card className="flex flex-col gap-5">
+              <div className="flex items-center gap-2 flex-wrap border-b border-light-outline-variant pb-3">
+                {tabs.map((tab) => {
+                  const isActive = currentTab === tab.key;
+                  return (
+                      <button
+                          key={tab.key}
+                          type="button"
+                          onClick={() => setActiveTab(tab.key)}
+                          className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 font-label text-label-sm transition-colors cursor-pointer ${
+                              isActive
+                                  ? "bg-teal text-white shadow-sm"
+                                  : "bg-light-surface-container text-navy hover:bg-light-secondary-container/60"
+                          }`}
+                      >
+                        <Icon name={tab.icon} className="text-body-md" />
+                        <span>{tab.label}</span>
+                      </button>
+                  );
+                })}
+              </div>
+
+              {/* TAB 1: SCREENING & TERUSKAN (Status SCREENING) */}
+              {status === "SCREENING" && currentTab === "PRIMARY" && (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div className="flex flex-col gap-3">
+                      <h2 className="font-title text-title-md text-navy">Screening Dokumentasi</h2>
+                      <Field label="Catatan Screening">
+                  <textarea
+                      rows={3}
+                      value={screenNotes}
+                      onChange={(e) => setScreenNotes(e.target.value)}
+                      className={textareaClass}
+                      placeholder="Catatan kelengkapan dan relevansi laporan..."
+                  />
+                      </Field>
+                      <label className="flex items-center gap-2">
+                        <input
+                            type="checkbox"
+                            checked={moveToReview}
+                            onChange={(e) => setMoveToReview(e.target.checked)}
+                            className="rounded text-teal focus:ring-teal"
+                        />
+                        <span className="font-body text-body-sm text-navy">
+                    Lanjutkan langsung ke Dalam Peninjauan
+                  </span>
+                      </label>
+                      <Button
+                          icon="fact_check"
+                          disabled={busy || !screenNotes.trim()}
+                          onClick={() =>
+                              run(
+                                  () => reviewerApi.screen(id, screenNotes.trim(), moveToReview),
+                                  "Screening dicatat."
+                              )
+                          }
+                      >
+                        Catat Screening
+                      </Button>
+                    </div>
+
+                    <div className="flex flex-col gap-3 md:border-l md:border-light-outline-variant md:pl-6">
+                      <h2 className="font-title text-title-md text-navy">Teruskan ke Institusi</h2>
+                      <Field label="Catatan untuk Institusi">
+                  <textarea
+                      rows={3}
+                      value={forwardNotes}
+                      onChange={(e) => setForwardNotes(e.target.value)}
+                      className={textareaClass}
+                      placeholder="Arahan tindak lanjut untuk dinas/institusi terkait..."
+                  />
+                      </Field>
+                      <div className="mt-auto">
+                        <Button
+                            variant="secondary"
+                            icon="send"
+                            disabled={busy || !forwardNotes.trim()}
+                            onClick={() =>
+                                run(
+                                    () => reviewerApi.forward(id, forwardNotes.trim()),
+                                    "Kasus diteruskan ke institusi."
+                                )
+                            }
+                        >
+                          Teruskan ke Institusi
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
               )}
+
+              {/* TAB 1: PENILAIAN & KOREKSI (Status IN_REVIEW) */}
+              {status === "IN_REVIEW" &&
+                  !waitingInstitutionSecondFeedback &&
+                  currentTab === "PRIMARY" && (
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div className="flex flex-col gap-3">
+                          <h2 className="font-title text-title-md text-navy">
+                            Catat Penilaian (Assessment)
+                          </h2>
+                          <Field label="Penilaian">
+                    <textarea
+                        rows={2}
+                        value={assessment}
+                        onChange={(e) => setAssessment(e.target.value)}
+                        className={textareaClass}
+                    />
+                          </Field>
+                          <Field label="Temuan">
+                    <textarea
+                        rows={2}
+                        value={findings}
+                        onChange={(e) => setFindings(e.target.value)}
+                        className={textareaClass}
+                    />
+                          </Field>
+                          <Field label="Rekomendasi (opsional)">
+                            <input
+                                value={recommendation}
+                                onChange={(e) => setRecommendation(e.target.value)}
+                                className={inputClass}
+                            />
+                          </Field>
+                          <Button
+                              icon="rate_review"
+                              disabled={busy || !assessment.trim() || !findings.trim()}
+                              onClick={() =>
+                                  run(
+                                      () =>
+                                          reviewerApi.assessment(
+                                              id,
+                                              assessment.trim(),
+                                              findings.trim(),
+                                              recommendation.trim() || undefined
+                                          ),
+                                      "Penilaian tersimpan."
+                                  )
+                              }
+                          >
+                            Simpan Penilaian
+                          </Button>
+                        </div>
+
+                        <div className="flex flex-col gap-3 md:border-l md:border-light-outline-variant md:pl-6">
+                          <h2 className="font-title text-title-md text-navy">
+                            Minta Tindakan Korektif
+                          </h2>
+                          <Field label="Alasan Permintaan Tindakan Korektif">
+                    <textarea
+                        rows={4}
+                        value={correctionReason}
+                        onChange={(e) => setCorrectionReason(e.target.value)}
+                        className={textareaClass}
+                        placeholder="Jelaskan perbaikan tambahan yang masih diperlukan..."
+                    />
+                          </Field>
+                          <div className="mt-auto">
+                            <Button
+                                variant="secondary"
+                                icon="build"
+                                disabled={busy || !correctionReason.trim()}
+                                onClick={() =>
+                                    run(
+                                        () => reviewerApi.requestCorrection(id, correctionReason.trim()),
+                                        "Permintaan tindakan korektif terkirim ke institusi."
+                                    )
+                                }
+                            >
+                              Minta Tindakan Korektif
+                            </Button>
+                          </div>
+                        </div>
+                      </div>
+                  )}
+
+              {/* TAB: MINTA INFO PELAPOR */}
+              {currentTab === "INFO" && canRequestInfo && (
+                  <div className="flex flex-col gap-3 max-w-xl">
+                    <div>
+                      <h2 className="font-title text-title-md text-navy">Minta Informasi Tambahan</h2>
+                      <p className="font-body text-body-sm text-light-on-surface-variant">
+                        Hanya dapat dikirim maksimal 1 kali kepada pelapor.
+                      </p>
+                    </div>
+                    <Field label="Pertanyaan untuk Pelapor">
+                <textarea
+                    rows={3}
+                    value={infoRequestText}
+                    onChange={(e) => setInfoRequestText(e.target.value)}
+                    className={textareaClass}
+                    placeholder="Informasi apa yang perlu dilengkapi pelapor?"
+                />
+                    </Field>
+                    <div>
+                      <Button
+                          variant="secondary"
+                          icon="help"
+                          disabled={busy || !infoRequestText.trim()}
+                          onClick={() =>
+                              run(
+                                  () => reviewerApi.requestInformation(id, infoRequestText.trim()),
+                                  "Permintaan informasi terkirim ke pelapor."
+                              )
+                          }
+                      >
+                        Kirim Permintaan Informasi
+                      </Button>
+                    </div>
+                  </div>
+              )}
+
+              {/* TAB: KEPUTUSAN PUBLIKASI */}
+              {currentTab === "PUBLICATION" && canDecidePublication && (
+                  <div className="flex flex-col gap-3 max-w-xl">
+                    <h2 className="font-title text-title-md text-navy">Keputusan Publikasi Kasus</h2>
+                    <Field label="Alasan Keputusan">
+                <textarea
+                    rows={3}
+                    value={pubReason}
+                    onChange={(e) => setPubReason(e.target.value)}
+                    className={textareaClass}
+                    placeholder="Tuliskan alasan persetujuan atau penolakan publikasi..."
+                />
+                    </Field>
+                    <div className="flex gap-3 flex-wrap">
+                      <Button
+                          variant="secondary"
+                          icon="public"
+                          disabled={busy || !pubReason.trim()}
+                          onClick={() =>
+                              run(
+                                  () => reviewerApi.casePublicationDecision(id, "APPROVED", pubReason.trim()),
+                                  "Kasus disetujui untuk publikasi."
+                              )
+                          }
+                      >
+                        Setujui Publikasi
+                      </Button>
+                      <Button
+                          variant="danger"
+                          icon="visibility_off"
+                          disabled={busy || !pubReason.trim()}
+                          onClick={() =>
+                              run(
+                                  () => reviewerApi.casePublicationDecision(id, "REJECTED", pubReason.trim()),
+                                  "Publikasi kasus ditolak."
+                              )
+                          }
+                      >
+                        Tolak Publikasi
+                      </Button>
+                    </div>
+                  </div>
+              )}
+
+              {/* TAB: TUTUP KASUS */}
+              {currentTab === "CLOSE" && (
+                  <div className="flex flex-col gap-3 max-w-xl">
+                    <h2 className="font-title text-title-md text-navy">
+                      {status === "SCREENING"
+                          ? "Tutup Langsung (Duplikat / Tidak Valid)"
+                          : "Tutup Kasus"}
+                    </h2>
+                    <Field label="Hasil Penutupan">
+                      <select
+                          value={closeOutcome}
+                          onChange={(e) => setCloseOutcome(e.target.value as ClosureOutcome)}
+                          className={inputClass}
+                      >
+                        {OUTCOMES.map((o) => (
+                            <option key={o.value} value={o.value}>
+                              {o.label}
+                            </option>
+                        ))}
+                      </select>
+                    </Field>
+                    <Field label="Alasan Penutupan">
+                <textarea
+                    rows={3}
+                    value={closeReason}
+                    onChange={(e) => setCloseReason(e.target.value)}
+                    className={textareaClass}
+                    placeholder="Jelaskan dasar penutupan kasus ini..."
+                />
+                    </Field>
+                    <div>
+                      <Button
+                          variant="danger"
+                          icon="task_alt"
+                          disabled={busy || !closeReason.trim()}
+                          onClick={() =>
+                              run(
+                                  () => reviewerApi.close(id, closeOutcome, closeReason.trim()),
+                                  "Kasus berhasil ditutup."
+                              )
+                          }
+                      >
+                        Tutup Kasus
+                      </Button>
+                    </div>
+                  </div>
+              )}
+            </Card>
+        )}
+
+        {/* ============ KONTEN DETAIL KASUS ============ */}
+        <section className="flex flex-col gap-3">
+          <h2 className="font-headline text-headline-sm text-navy">Bukti ({evidences.length})</h2>
+          {evidences.length === 0 ? (
+              <p className="font-body text-body-sm text-light-on-surface-variant">
+                Belum ada bukti yang diunggah untuk kasus ini.
+              </p>
+          ) : (
               <div className="grid gap-3 sm:grid-cols-2">
                 {evidences.map((ev) => (
                     <Card key={ev.id} className="flex flex-col gap-2">
                       <div className="flex items-center justify-between gap-3">
                         <div className="flex items-center gap-2 min-w-0">
                           <Icon name="description" className="text-title-md text-teal shrink-0" />
-                          <span className="font-title text-title-md text-navy truncate">{ev.fileName}</span>
+                          <span className="font-title text-title-md text-navy truncate">
+                      {ev.fileName}
+                    </span>
                         </div>
                         <PublicationBadge status={ev.publicationStatus} />
                       </div>
@@ -185,512 +582,186 @@ function ReviewerWorkspace({ id }: { id: string }) {
                     </Card>
                 ))}
               </div>
-            </section>
+          )}
+        </section>
 
-            {informationRequests.length > 0 && (
-                <section className="flex flex-col gap-3">
-                  <h2 className="font-headline text-headline-sm text-navy">Permintaan Informasi</h2>
-                  {informationRequests.map(({ request: r }) => (
-                      <Card key={r.id} className="flex flex-col gap-1">
-                        <p className="font-body text-body-md text-charcoal">{r.requestText}</p>
-                        {r.responseText && (
-                            <p className="font-body text-body-sm text-status-teal-text bg-status-teal-bg rounded-lg px-3 py-2 mt-1">
-                              {r.responseText}
-                            </p>
-                        )}
-                        <span className="font-body text-body-sm text-light-on-surface-variant">
-                    {r.status === "PENDING" ? "Menunggu jawaban" : "Sudah dijawab"}
-                  </span>
-                      </Card>
-                  ))}
-                </section>
-            )}
-
-            {institutionResponses.length > 0 && (
-                <section className="flex flex-col gap-3">
-                  <h2 className="font-headline text-headline-sm text-navy">Tanggapan Awal Institusi</h2>
-                  {institutionResponses.map((r) => (
-                      <Card key={r.id} className="flex flex-col gap-2">
-                        <div className="flex items-start justify-between gap-2">
-                          <p className="font-body text-body-md text-charcoal">{r.responseText}</p>
-                          <PublicationBadge status={r.publicationStatus} />
-                        </div>
-                        <span className="font-body text-body-sm text-light-on-surface-variant">
-                    {formatDateTime(r.submittedAt)}
-                  </span>
-                        {canDecidePublication && r.publicationStatus === "PENDING" && (
-                            <div className="flex gap-2 pt-2 border-t border-light-outline-variant">
-                              <Button
-                                  variant="secondary"
-                                  className="!min-h-10 !py-2"
-                                  disabled={busy}
-                                  onClick={() =>
-                                      run(
-                                          () =>
-                                              reviewerApi.responsePublicationDecision(
-                                                  r.id,
-                                                  "APPROVED",
-                                                  "Tanggapan institusi layak dipublikasikan."
-                                              ),
-                                          "Tanggapan institusi disetujui untuk publikasi."
-                                      )
-                                  }
-                              >
-                                Setujui Publikasi
-                              </Button>
-                              <Button
-                                  variant="danger"
-                                  className="!min-h-10 !py-2"
-                                  disabled={busy}
-                                  onClick={() =>
-                                      run(
-                                          () =>
-                                              reviewerApi.responsePublicationDecision(
-                                                  r.id,
-                                                  "REJECTED",
-                                                  "Tanggapan institusi ditolak untuk publikasi."
-                                              ),
-                                          "Publikasi tanggapan ditolak."
-                                      )
-                                  }
-                              >
-                                Tolak
-                              </Button>
-                            </div>
-                        )}
-                      </Card>
-                  ))}
-                </section>
-            )}
-
-            {resolutions.length > 0 && (
-                <section className="flex flex-col gap-3">
-                  <h2 className="font-headline text-headline-sm text-navy">
-                    Konfirmasi Penyelesaian Institusi
-                  </h2>
-                  {resolutions.map((r) => (
-                      <Card key={r.id} className="flex flex-col gap-2">
-                        <div className="flex items-start justify-between gap-2">
-                          <p className="font-body text-body-md text-charcoal">{r.description}</p>
-                          <PublicationBadge status={r.publicationStatus} />
-                        </div>
-                        <span className="font-body text-body-sm text-light-on-surface-variant">
-                    {formatDateTime(r.submittedAt)}
-                  </span>
-                        {canDecidePublication && r.publicationStatus === "PENDING" && (
-                            <div className="flex gap-2 pt-2 border-t border-light-outline-variant">
-                              <Button
-                                  variant="secondary"
-                                  className="!min-h-10 !py-2"
-                                  disabled={busy}
-                                  onClick={() =>
-                                      run(
-                                          () =>
-                                              reviewerApi.resolutionPublicationDecision(
-                                                  r.id,
-                                                  "APPROVED",
-                                                  "Laporan tindak lanjut layak dipublikasikan."
-                                              ),
-                                          "Konfirmasi penyelesaian disetujui untuk publikasi."
-                                      )
-                                  }
-                              >
-                                Setujui Publikasi
-                              </Button>
-                              <Button
-                                  variant="danger"
-                                  className="!min-h-10 !py-2"
-                                  disabled={busy}
-                                  onClick={() =>
-                                      run(
-                                          () =>
-                                              reviewerApi.resolutionPublicationDecision(
-                                                  r.id,
-                                                  "REJECTED",
-                                                  "Laporan tindak lanjut ditolak untuk publikasi."
-                                              ),
-                                          "Publikasi konfirmasi ditolak."
-                                      )
-                                  }
-                              >
-                                Tolak
-                              </Button>
-                            </div>
-                        )}
-                      </Card>
-                  ))}
-                </section>
-            )}
-
-            {reviews.length > 0 && (
-                <section className="flex flex-col gap-3">
-                  <h2 className="font-headline text-headline-sm text-navy">Riwayat Peninjauan</h2>
-                  {reviews.map((r) => (
-                      <Card key={r.id} className="flex flex-col gap-1">
-                        <p className="font-title text-title-md text-navy">{r.assessment}</p>
-                        <p className="font-body text-body-sm text-charcoal">{r.findings}</p>
-                        {r.recommendation && (
-                            <p className="font-body text-body-sm text-light-on-surface-variant italic">
-                              Rekomendasi: {r.recommendation}
-                            </p>
-                        )}
-                        <span className="font-body text-body-sm text-light-on-surface-variant">
-                    {formatDateTime(r.createdAt)}
-                  </span>
-                      </Card>
-                  ))}
-                </section>
-            )}
-
+        {informationRequests.length > 0 && (
             <section className="flex flex-col gap-3">
-              <h2 className="font-headline text-headline-sm text-navy">Linimasa Lengkap</h2>
-              <ol className="flex flex-col">
-                {events.map((ev, i) => (
-                    <li key={ev.id} className="flex gap-3">
-                      <div className="flex flex-col items-center">
-                    <span className="w-9 h-9 rounded-full bg-status-teal-bg text-status-teal-text flex items-center justify-center shrink-0">
-                      <Icon name={EVENT_ICON[ev.eventType] ?? "circle"} className="text-title-md" />
-                    </span>
-                        {i < events.length - 1 && <span className="w-px flex-1 bg-light-outline" />}
-                      </div>
-                      <div className="pb-6 min-w-0">
-                        <p className="font-title text-title-md text-navy">{ev.description}</p>
-                        <p className="font-body text-body-sm text-light-on-surface-variant">
-                          {ev.visibility === "PRIVATE" ? "Internal · " : "Publik · "}
-                          {formatDateTime(ev.createdAt)}
+              <h2 className="font-headline text-headline-sm text-navy">Permintaan Informasi</h2>
+              {informationRequests.map(({ request: r }) => (
+                  <Card key={r.id} className="flex flex-col gap-1">
+                    <p className="font-body text-body-md text-charcoal">{r.requestText}</p>
+                    {r.responseText && (
+                        <p className="font-body text-body-sm text-status-teal-text bg-status-teal-bg rounded-lg px-3 py-2 mt-1">
+                          {r.responseText}
                         </p>
-                      </div>
-                    </li>
-                ))}
-              </ol>
+                    )}
+                    <span className="font-body text-body-sm text-light-on-surface-variant">
+                {r.status === "PENDING" ? "Menunggu jawaban" : "Sudah dijawab"}
+              </span>
+                  </Card>
+              ))}
             </section>
-          </div>
+        )}
 
-          {/* ============ RIGHT: sticky action panel ============ */}
-          <aside className="lg:col-span-5 flex flex-col gap-5 lg:sticky lg:top-8">
-            {status === "SCREENING" && (
-                <Card className="flex flex-col gap-4">
-                  <h2 className="font-headline text-headline-sm text-navy">Screening Dokumentasi</h2>
-                  <Field label="Catatan Screening">
-                <textarea
-                    rows={3}
-                    value={screenNotes}
-                    onChange={(e) => setScreenNotes(e.target.value)}
-                    className={textareaClass}
-                    placeholder="Catatan kelengkapan dan relevansi laporan..."
-                />
-                  </Field>
-                  <label className="flex items-center gap-2">
-                    <input
-                        type="checkbox"
-                        checked={moveToReview}
-                        onChange={(e) => setMoveToReview(e.target.checked)}
-                        className="rounded text-teal focus:ring-teal"
-                    />
-                    <span className="font-body text-body-sm text-navy">
-                  Lanjutkan langsung ke Dalam Peninjauan (lewati institusi)
+        {institutionResponses.length > 0 && (
+            <section className="flex flex-col gap-3">
+              <h2 className="font-headline text-headline-sm text-navy">Tanggapan Awal Institusi</h2>
+              {institutionResponses.map((r) => (
+                  <Card key={r.id} className="flex flex-col gap-2">
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="font-body text-body-md text-charcoal">{r.responseText}</p>
+                      <PublicationBadge status={r.publicationStatus} />
+                    </div>
+                    <span className="font-body text-body-sm text-light-on-surface-variant">
+                {formatDateTime(r.submittedAt)}
+              </span>
+                    {canDecidePublication && r.publicationStatus === "PENDING" && (
+                        <div className="flex gap-2 pt-2 border-t border-light-outline-variant">
+                          <Button
+                              variant="secondary"
+                              className="!min-h-10 !py-2"
+                              disabled={busy}
+                              onClick={() =>
+                                  run(
+                                      () =>
+                                          reviewerApi.responsePublicationDecision(
+                                              r.id,
+                                              "APPROVED",
+                                              "Tanggapan institusi layak dipublikasikan."
+                                          ),
+                                      "Tanggapan institusi disetujui untuk publikasi."
+                                  )
+                              }
+                          >
+                            Setujui Publikasi
+                          </Button>
+                          <Button
+                              variant="danger"
+                              className="!min-h-10 !py-2"
+                              disabled={busy}
+                              onClick={() =>
+                                  run(
+                                      () =>
+                                          reviewerApi.responsePublicationDecision(
+                                              r.id,
+                                              "REJECTED",
+                                              "Tanggapan institusi ditolak untuk publikasi."
+                                          ),
+                                      "Publikasi tanggapan ditolak."
+                                  )
+                              }
+                          >
+                            Tolak
+                          </Button>
+                        </div>
+                    )}
+                  </Card>
+              ))}
+            </section>
+        )}
+
+        {resolutions.length > 0 && (
+            <section className="flex flex-col gap-3">
+              <h2 className="font-headline text-headline-sm text-navy">
+                Konfirmasi Penyelesaian Institusi
+              </h2>
+              {resolutions.map((r) => (
+                  <Card key={r.id} className="flex flex-col gap-2">
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="font-body text-body-md text-charcoal">{r.description}</p>
+                      <PublicationBadge status={r.publicationStatus} />
+                    </div>
+                    <span className="font-body text-body-sm text-light-on-surface-variant">
+                {formatDateTime(r.submittedAt)}
+              </span>
+                    {canDecidePublication && r.publicationStatus === "PENDING" && (
+                        <div className="flex gap-2 pt-2 border-t border-light-outline-variant">
+                          <Button
+                              variant="secondary"
+                              className="!min-h-10 !py-2"
+                              disabled={busy}
+                              onClick={() =>
+                                  run(
+                                      () =>
+                                          reviewerApi.resolutionPublicationDecision(
+                                              r.id,
+                                              "APPROVED",
+                                              "Laporan tindak lanjut layak dipublikasikan."
+                                          ),
+                                      "Konfirmasi penyelesaian disetujui untuk publikasi."
+                                  )
+                              }
+                          >
+                            Setujui Publikasi
+                          </Button>
+                          <Button
+                              variant="danger"
+                              className="!min-h-10 !py-2"
+                              disabled={busy}
+                              onClick={() =>
+                                  run(
+                                      () =>
+                                          reviewerApi.resolutionPublicationDecision(
+                                              r.id,
+                                              "REJECTED",
+                                              "Laporan tindak lanjut ditolak untuk publikasi."
+                                          ),
+                                      "Publikasi konfirmasi ditolak."
+                                  )
+                              }
+                          >
+                            Tolak
+                          </Button>
+                        </div>
+                    )}
+                  </Card>
+              ))}
+            </section>
+        )}
+
+        {reviews.length > 0 && (
+            <section className="flex flex-col gap-3">
+              <h2 className="font-headline text-headline-sm text-navy">Riwayat Peninjauan</h2>
+              {reviews.map((r) => (
+                  <Card key={r.id} className="flex flex-col gap-1">
+                    <p className="font-title text-title-md text-navy">{r.assessment}</p>
+                    <p className="font-body text-body-sm text-charcoal">{r.findings}</p>
+                    {r.recommendation && (
+                        <p className="font-body text-body-sm text-light-on-surface-variant italic">
+                          Rekomendasi: {r.recommendation}
+                        </p>
+                    )}
+                    <span className="font-body text-body-sm text-light-on-surface-variant">
+                {formatDateTime(r.createdAt)}
+              </span>
+                  </Card>
+              ))}
+            </section>
+        )}
+
+        <section className="flex flex-col gap-3">
+          <h2 className="font-headline text-headline-sm text-navy">Linimasa Lengkap</h2>
+          <ol className="flex flex-col">
+            {events.map((ev, i) => (
+                <li key={ev.id} className="flex gap-3">
+                  <div className="flex flex-col items-center">
+                <span className="w-9 h-9 rounded-full bg-status-teal-bg text-status-teal-text flex items-center justify-center shrink-0">
+                  <Icon name={EVENT_ICON[ev.eventType] ?? "circle"} className="text-title-md" />
                 </span>
-                  </label>
-                  <Button
-                      icon="fact_check"
-                      disabled={busy || !screenNotes.trim()}
-                      onClick={() =>
-                          run(
-                              () => reviewerApi.screen(id, screenNotes.trim(), moveToReview),
-                              "Screening dicatat."
-                          )
-                      }
-                  >
-                    Catat Screening
-                  </Button>
-
-                  <div className="pt-3 border-t border-light-outline-variant flex flex-col gap-3">
-                    <Field label="Catatan Penerusan ke Institusi">
-                  <textarea
-                      rows={2}
-                      value={forwardNotes}
-                      onChange={(e) => setForwardNotes(e.target.value)}
-                      className={textareaClass}
-                      placeholder="Catatan untuk institusi terkait..."
-                  />
-                    </Field>
-                    <Button
-                        variant="secondary"
-                        icon="send"
-                        disabled={busy || !forwardNotes.trim()}
-                        onClick={() =>
-                            run(
-                                () => reviewerApi.forward(id, forwardNotes.trim()),
-                                "Kasus diteruskan ke institusi."
-                            )
-                        }
-                    >
-                      Teruskan ke Institusi
-                    </Button>
+                    {i < events.length - 1 && <span className="w-px flex-1 bg-light-outline" />}
                   </div>
-                </Card>
-            )}
-
-            {(status === "SCREENING" || (status === "IN_REVIEW" && !waitingInstitutionSecondFeedback)) &&
-                informationRequests.length === 0 && (
-                    <Card className="flex flex-col gap-3">
-                      <h2 className="font-headline text-headline-sm text-navy">Minta Informasi Tambahan</h2>
-                      <p className="font-body text-body-sm text-light-on-surface-variant">
-                        Hanya dapat dikirim maksimal 1 kali kepada pelapor.
-                      </p>
-                      <Field label="Pertanyaan untuk Pelapor">
-                  <textarea
-                      rows={2}
-                      value={infoRequestText}
-                      onChange={(e) => setInfoRequestText(e.target.value)}
-                      className={textareaClass}
-                      placeholder="Informasi apa yang perlu dilengkapi pelapor?"
-                  />
-                      </Field>
-                      <Button
-                          variant="secondary"
-                          icon="help"
-                          disabled={busy || !infoRequestText.trim()}
-                          onClick={() =>
-                              run(
-                                  () => reviewerApi.requestInformation(id, infoRequestText.trim()),
-                                  "Permintaan informasi terkirim ke pelapor."
-                              )
-                          }
-                      >
-                        Minta Informasi
-                      </Button>
-                    </Card>
-                )}
-
-            {status === "WAITING_INSTITUTION" && (
-                <Card className="flex items-center gap-3 bg-status-blue-bg border-none">
-                  <Icon name="hourglass_top" className="text-title-md text-status-blue-text shrink-0" />
-                  <p className="font-body text-body-sm text-status-blue-text">
-                    Menunggu tanggapan awal dari institusi penanggung jawab.
-                  </p>
-                </Card>
-            )}
-
-            {waitingInstitutionSecondFeedback && (
-                <Card className="flex items-start gap-3 bg-status-amber-bg border-none">
-                  <Icon name="hourglass_top" className="text-title-md text-status-amber-text shrink-0 mt-0.5" />
-                  <div className="flex flex-col gap-1">
-                    <p className="font-label text-label-md text-status-amber-text">
-                      Menunggu Konfirmasi Penyelesaian Institusi
-                    </p>
-                    <p className="font-body text-body-sm text-status-amber-text">
-                      Institusi telah mengirim tanggapan awal. Tombol publikasi dan penutupan kasus akan terbuka setelah institusi mengirim konfirmasi kedua bahwa perbaikan sudah selesai.
+                  <div className="pb-6 min-w-0">
+                    <p className="font-title text-title-md text-navy">{ev.description}</p>
+                    <p className="font-body text-body-sm text-light-on-surface-variant">
+                      {ev.visibility === "PRIVATE" ? "Internal · " : "Publik · "}
+                      {formatDateTime(ev.createdAt)}
                     </p>
                   </div>
-                </Card>
-            )}
-
-            {status === "CORRECTION" && (
-                <Card className="flex items-center gap-3 bg-status-amber-bg border-none">
-                  <Icon name="hourglass_top" className="text-title-md text-status-amber-text shrink-0" />
-                  <p className="font-body text-body-sm text-status-amber-text">
-                    Menunggu tindakan korektif dan bukti tindak lanjut dari institusi.
-                  </p>
-                </Card>
-            )}
-
-            {status === "IN_REVIEW" && !waitingInstitutionSecondFeedback && (
-                <Card className="flex flex-col gap-4">
-                  <h2 className="font-headline text-headline-sm text-navy">
-                    Catat Penilaian (Assessment)
-                  </h2>
-                  <Field label="Penilaian">
-                <textarea
-                    rows={2}
-                    value={assessment}
-                    onChange={(e) => setAssessment(e.target.value)}
-                    className={textareaClass}
-                />
-                  </Field>
-                  <Field label="Temuan">
-                <textarea
-                    rows={2}
-                    value={findings}
-                    onChange={(e) => setFindings(e.target.value)}
-                    className={textareaClass}
-                />
-                  </Field>
-                  <Field label="Rekomendasi (opsional)">
-                    <input
-                        value={recommendation}
-                        onChange={(e) => setRecommendation(e.target.value)}
-                        className={inputClass}
-                    />
-                  </Field>
-                  <Button
-                      icon="rate_review"
-                      disabled={busy || !assessment.trim() || !findings.trim()}
-                      onClick={() =>
-                          run(
-                              () =>
-                                  reviewerApi.assessment(
-                                      id,
-                                      assessment.trim(),
-                                      findings.trim(),
-                                      recommendation.trim() || undefined
-                                  ),
-                              "Penilaian tersimpan."
-                          )
-                      }
-                  >
-                    Simpan Penilaian
-                  </Button>
-
-                  <div className="pt-3 border-t border-light-outline-variant flex flex-col gap-3">
-                    <Field label="Alasan Permintaan Tindakan Korektif">
-                  <textarea
-                      rows={2}
-                      value={correctionReason}
-                      onChange={(e) => setCorrectionReason(e.target.value)}
-                      className={textareaClass}
-                  />
-                    </Field>
-                    <Button
-                        variant="secondary"
-                        icon="build"
-                        disabled={busy || !correctionReason.trim()}
-                        onClick={() =>
-                            run(
-                                () => reviewerApi.requestCorrection(id, correctionReason.trim()),
-                                "Permintaan tindakan korektif terkirim ke institusi."
-                            )
-                        }
-                    >
-                      Minta Tindakan Korektif
-                    </Button>
-                  </div>
-
-                  <div className="pt-3 border-t border-light-outline-variant flex flex-col gap-3">
-                    <h3 className="font-title text-title-md text-navy">Tutup Kasus</h3>
-                    <Field label="Hasil Penutupan">
-                      <select
-                          value={closeOutcome}
-                          onChange={(e) => setCloseOutcome(e.target.value as ClosureOutcome)}
-                          className={inputClass}
-                      >
-                        {OUTCOMES.map((o) => (
-                            <option key={o.value} value={o.value}>
-                              {o.label}
-                            </option>
-                        ))}
-                      </select>
-                    </Field>
-                    <Field label="Alasan Penutupan">
-                  <textarea
-                      rows={2}
-                      value={closeReason}
-                      onChange={(e) => setCloseReason(e.target.value)}
-                      className={textareaClass}
-                  />
-                    </Field>
-                    <Button
-                        variant="danger"
-                        icon="task_alt"
-                        disabled={busy || !closeReason.trim()}
-                        onClick={() =>
-                            run(
-                                () => reviewerApi.close(id, closeOutcome, closeReason.trim()),
-                                "Kasus berhasil ditutup."
-                            )
-                        }
-                    >
-                      Tutup Kasus
-                    </Button>
-                  </div>
-                </Card>
-            )}
-
-            {status === "SCREENING" && (
-                <Card className="flex flex-col gap-3">
-                  <h2 className="font-title text-title-md text-navy">
-                    Tutup Langsung (mis. duplikat / tidak valid)
-                  </h2>
-                  <Field label="Hasil Penutupan">
-                    <select
-                        value={closeOutcome}
-                        onChange={(e) => setCloseOutcome(e.target.value as ClosureOutcome)}
-                        className={inputClass}
-                    >
-                      {OUTCOMES.map((o) => (
-                          <option key={o.value} value={o.value}>
-                            {o.label}
-                          </option>
-                      ))}
-                    </select>
-                  </Field>
-                  <Field label="Alasan Penutupan">
-                <textarea
-                    rows={2}
-                    value={closeReason}
-                    onChange={(e) => setCloseReason(e.target.value)}
-                    className={textareaClass}
-                />
-                  </Field>
-                  <Button
-                      variant="danger"
-                      icon="task_alt"
-                      disabled={busy || !closeReason.trim()}
-                      onClick={() =>
-                          run(
-                              () => reviewerApi.close(id, closeOutcome, closeReason.trim()),
-                              "Kasus berhasil ditutup."
-                          )
-                      }
-                  >
-                    Tutup Kasus
-                  </Button>
-                </Card>
-            )}
-
-            {canDecidePublication && (
-                <Card className="flex flex-col gap-3">
-                  <h2 className="font-headline text-headline-sm text-navy">Keputusan Publikasi Kasus</h2>
-                  <Field label="Alasan Keputusan">
-                <textarea
-                    rows={2}
-                    value={pubReason}
-                    onChange={(e) => setPubReason(e.target.value)}
-                    className={textareaClass}
-                />
-                  </Field>
-                  <div className="flex gap-3">
-                    <Button
-                        variant="secondary"
-                        icon="public"
-                        disabled={busy || !pubReason.trim()}
-                        onClick={() =>
-                            run(
-                                () => reviewerApi.casePublicationDecision(id, "APPROVED", pubReason.trim()),
-                                "Kasus disetujui untuk publikasi."
-                            )
-                        }
-                    >
-                      Setujui Publikasi
-                    </Button>
-                    <Button
-                        variant="danger"
-                        icon="visibility_off"
-                        disabled={busy || !pubReason.trim()}
-                        onClick={() =>
-                            run(
-                                () => reviewerApi.casePublicationDecision(id, "REJECTED", pubReason.trim()),
-                                "Publikasi kasus ditolak."
-                            )
-                        }
-                    >
-                      Tolak Publikasi
-                    </Button>
-                  </div>
-                </Card>
-            )}
-          </aside>
-        </div>
+                </li>
+            ))}
+          </ol>
+        </section>
       </div>
   );
 }
