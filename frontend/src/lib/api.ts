@@ -3,38 +3,38 @@
 // so the browser only ever talks to its own origin and the HttpOnly auth cookie is
 // forwarded automatically by the browser (credentials: 'include').
 import type {
-  CaseSummaryDto,
-  CitizenCaseDetailResponse,
-  Evidence,
-  FullCaseWorkspaceResponse,
-  InfoRequestDto,
-  ProjectDetailResponse,
-  ProjectSummary,
-  PublicationStatus,
-  PublicCaseDetailResponse,
-  PublicCaseSummary,
-  PublicTimelineEvent,
-  Resolution,
-  Review,
-  UserResponse,
-  WorkItemDetailResponse,
-  WorkItemSummary,
+    CaseSummaryDto,
+    CitizenCaseDetailResponse,
+    Evidence,
+    FullCaseWorkspaceResponse,
+    InfoRequestDto,
+    ProjectDetailResponse,
+    ProjectSummary,
+    PublicationStatus,
+    PublicCaseDetailResponse,
+    PublicCaseSummary,
+    PublicTimelineEvent,
+    Resolution,
+    Review,
+    UserResponse,
+    WorkItemDetailResponse,
+    WorkItemSummary,
 } from "@/types/api";
 
 const BASE = "/api/v1";
 
 export class ApiError extends Error {
-  status: number;
-  code: string;
-  path?: string;
+    status: number;
+    code: string;
+    path?: string;
 
-  constructor(status: number, code: string, message: string, path?: string) {
-    super(message);
-    this.name = "ApiError";
-    this.status = status;
-    this.code = code;
-    this.path = path;
-  }
+    constructor(status: number, code: string, message: string, path?: string) {
+        super(message);
+        this.name = "ApiError";
+        this.status = status;
+        this.code = code;
+        this.path = path;
+    }
 }
 
 function getCsrfToken(): string | null {
@@ -84,199 +84,191 @@ async function request<T>(
     return payload as T;
 }
 
+async function uploadFile<T>(path: string, file: File, description?: string): Promise<T> {
+    const form = new FormData();
+    form.append("file", file);
+    if (description) form.append("description", description);
+
+    const csrfToken = getCsrfToken();
+    const res = await fetch(`${BASE}${path}`, {
+        method: "POST",
+        credentials: "include",
+        headers: csrfToken ? { "X-XSRF-TOKEN": csrfToken } : {},
+        body: form,
+    });
+    const payload = await res.json().catch(() => null);
+    if (!res.ok) {
+        const err = (payload ?? {}) as { code?: string; message?: string };
+        throw new ApiError(res.status, err.code ?? "UNKNOWN_ERROR", err.message ?? res.statusText);
+    }
+    return payload as T;
+}
+
 // ---------------------------------------------------------------------------
 // Auth
 // ---------------------------------------------------------------------------
 export const authApi = {
-  login: (email: string, password: string) =>
-      request<UserResponse>("/auth/login", { method: "POST", json: { email, password } }),
-  register: (name: string, email: string, password: string) =>
-      request<UserResponse>("/auth/register", { method: "POST", json: { name, email, password } }),
-  me: () => request<UserResponse>("/auth/me"),
-  logout: () => request<void>("/auth/logout", { method: "POST" }),
+    login: (email: string, password: string) =>
+        request<UserResponse>("/auth/login", { method: "POST", json: { email, password } }),
+    register: (name: string, email: string, password: string) =>
+        request<UserResponse>("/auth/register", { method: "POST", json: { name, email, password } }),
+    me: () => request<UserResponse>("/auth/me"),
+    logout: () => request<void>("/auth/logout", { method: "POST" }),
 };
 
 // ---------------------------------------------------------------------------
 // Public project / work-item browsing
 // ---------------------------------------------------------------------------
 export const publicApi = {
-  listProjects: () => request<ProjectSummary[]>("/projects"),
-  getProject: (id: string) => request<ProjectDetailResponse>(`/projects/${id}`),
-  listWorkItems: (projectId: string) =>
-      request<WorkItemSummary[]>(`/projects/${projectId}/work-items`),
-  getWorkItem: (id: string) => request<WorkItemDetailResponse>(`/work-items/${id}`),
-  listPublishedCases: (projectId: string) =>
-      request<PublicCaseSummary[]>(`/projects/${projectId}/cases`),
-  getPublicCase: (id: string) => request<PublicCaseDetailResponse>(`/public/cases/${id}`),
-  getPublicTimeline: (id: string) =>
-      request<PublicTimelineEvent[]>(`/public/cases/${id}/timeline`),
-  evidenceFileUrl: (caseId: string, evidenceId: string) =>
-      `${BASE}/cases/${caseId}/evidence/${evidenceId}/file`,
+    listProjects: () => request<ProjectSummary[]>("/projects"),
+    getProject: (id: string) => request<ProjectDetailResponse>(`/projects/${id}`),
+    listWorkItems: (projectId: string) =>
+        request<WorkItemSummary[]>(`/projects/${projectId}/work-items`),
+    getWorkItem: (id: string) => request<WorkItemDetailResponse>(`/work-items/${id}`),
+    listPublishedCases: (projectId: string) =>
+        request<PublicCaseSummary[]>(`/projects/${projectId}/cases`),
+    getPublicCase: (id: string) => request<PublicCaseDetailResponse>(`/public/cases/${id}`),
+    getPublicTimeline: (id: string) =>
+        request<PublicTimelineEvent[]>(`/public/cases/${id}/timeline`),
+    evidenceFileUrl: (caseId: string, evidenceId: string) =>
+        `${BASE}/cases/${caseId}/evidence/${evidenceId}/file`,
 };
 
 // ---------------------------------------------------------------------------
 // Citizen
 // ---------------------------------------------------------------------------
 export const citizenApi = {
-  submitCase: (payload: {
-    projectId: string;
-    workItemId: string;
-    title: string;
-    description: string;
-  }) => request<CaseSummaryDto>("/cases", { method: "POST", json: payload }),
+    submitCase: (payload: {
+        projectId: string;
+        workItemId: string;
+        title: string;
+        description: string;
+    }) => request<CaseSummaryDto>("/cases", { method: "POST", json: payload }),
 
-  myCases: () => request<CaseSummaryDto[]>("/cases/my"),
+    myCases: () => request<CaseSummaryDto[]>("/cases/my"),
 
-  getCase: (id: string) => request<CitizenCaseDetailResponse>(`/cases/${id}`),
+    getCase: (id: string) => request<CitizenCaseDetailResponse>(`/cases/${id}`),
 
-  informationRequests: (id: string) =>
-      request<InfoRequestDto[]>(`/cases/${id}/information-requests`),
+    informationRequests: (id: string) =>
+        request<InfoRequestDto[]>(`/cases/${id}/information-requests`),
 
-  submitAdditionalInfo: (id: string, responseText: string) =>
-      request<CaseSummaryDto>(`/cases/${id}/additional-information`, {
-        method: "POST",
-        json: { responseText },
-      }),
+    submitAdditionalInfo: (id: string, responseText: string) =>
+        request<CaseSummaryDto>(`/cases/${id}/additional-information`, {
+            method: "POST",
+            json: { responseText },
+        }),
 
-  uploadEvidence: async (caseId: string, file: File, description?: string) => {
-    const form = new FormData();
-    form.append("file", file);
-    if (description) form.append("description", description);
-    const res = await fetch(`${BASE}/cases/${caseId}/evidence`, {
-      method: "POST",
-      credentials: "include",
-      body: form,
-    });
-    const payload = await res.json().catch(() => null);
-    if (!res.ok) {
-      const err = (payload ?? {}) as { code?: string; message?: string };
-      throw new ApiError(res.status, err.code ?? "UNKNOWN_ERROR", err.message ?? res.statusText);
-    }
-    return payload as Evidence;
-  },
+    uploadEvidence: (caseId: string, file: File, description?: string) =>
+        uploadFile<Evidence>(`/cases/${caseId}/evidence`, file, description),
 };
 
 // ---------------------------------------------------------------------------
 // Reviewer
 // ---------------------------------------------------------------------------
 export const reviewerApi = {
-  queue: () => request<CaseSummaryDto[]>("/review/cases"),
-  getCase: (id: string) => request<FullCaseWorkspaceResponse>(`/review/cases/${id}`),
+    queue: () => request<CaseSummaryDto[]>("/review/cases"),
+    getCase: (id: string) => request<FullCaseWorkspaceResponse>(`/review/cases/${id}`),
 
-  screen: (id: string, notes: string, moveToReview: boolean) =>
-      request<CaseSummaryDto>(`/review/cases/${id}/screen`, {
-        method: "POST",
-        json: { notes, moveToReview },
-      }),
+    screen: (id: string, notes: string, moveToReview: boolean) =>
+        request<CaseSummaryDto>(`/review/cases/${id}/screen`, {
+            method: "POST",
+            json: { notes, moveToReview },
+        }),
 
-  requestInformation: (id: string, requestText: string) =>
-      request<CaseSummaryDto>(`/review/cases/${id}/request-information`, {
-        method: "POST",
-        json: { requestText },
-      }),
+    requestInformation: (id: string, requestText: string) =>
+        request<CaseSummaryDto>(`/review/cases/${id}/request-information`, {
+            method: "POST",
+            json: { requestText },
+        }),
 
-  forward: (id: string, notes: string) =>
-      request<CaseSummaryDto>(`/review/cases/${id}/forward`, {
-        method: "POST",
-        json: { notes },
-      }),
+    forward: (id: string, notes: string) =>
+        request<CaseSummaryDto>(`/review/cases/${id}/forward`, {
+            method: "POST",
+            json: { notes },
+        }),
 
-  assessment: (id: string, assessment: string, findings: string, recommendation?: string) =>
-      request<Review>(`/review/cases/${id}/assessment`, {
-        method: "POST",
-        json: { assessment, findings, recommendation },
-      }),
+    assessment: (id: string, assessment: string, findings: string, recommendation?: string) =>
+        request<Review>(`/review/cases/${id}/assessment`, {
+            method: "POST",
+            json: { assessment, findings, recommendation },
+        }),
 
-  requestCorrection: (id: string, reason: string) =>
-      request<CaseSummaryDto>(`/review/cases/${id}/request-correction`, {
-        method: "POST",
-        json: { reason },
-      }),
+    requestCorrection: (id: string, reason: string) =>
+        request<CaseSummaryDto>(`/review/cases/${id}/request-correction`, {
+            method: "POST",
+            json: { reason },
+        }),
 
-  casePublicationDecision: (id: string, decision: "APPROVED" | "REJECTED", reason: string) =>
-      request<CaseSummaryDto>(`/review/cases/${id}/publication-decision`, {
-        method: "POST",
-        json: { decision, reason },
-      }),
-
-  evidencePublicationDecision: (
-      evidenceId: string,
-      decision: "APPROVED" | "REJECTED",
-      reason: string
-  ) =>
-      request<Evidence>(`/review/evidence/${evidenceId}/publication-decision`, {
-        method: "POST",
-        json: { decision, reason },
-      }),
-
-  responsePublicationDecision: (
-      responseId: string,
-      decision: "APPROVED" | "REJECTED",
-      reason: string
-  ) =>
-      request<{ id: string; publicationStatus: PublicationStatus }>(
-          `/review/responses/${responseId}/publication-decision`,
-          {
+    casePublicationDecision: (id: string, decision: "APPROVED" | "REJECTED", reason: string) =>
+        request<CaseSummaryDto>(`/review/cases/${id}/publication-decision`, {
             method: "POST",
             json: { decision, reason },
-          }
-      ),
+        }),
 
-  resolutionPublicationDecision: (
-      resolutionId: string,
-      decision: "APPROVED" | "REJECTED",
-      reason: string
-  ) =>
-      request<{ id: string; publicationStatus: PublicationStatus }>(
-          `/review/resolutions/${resolutionId}/publication-decision`,
-          {
+    evidencePublicationDecision: (
+        evidenceId: string,
+        decision: "APPROVED" | "REJECTED",
+        reason: string
+    ) =>
+        request<Evidence>(`/review/evidence/${evidenceId}/publication-decision`, {
             method: "POST",
             json: { decision, reason },
-          }
-      ),
+        }),
 
-  close: (id: string, outcome: string, closureReason: string) =>
-      request<CaseSummaryDto>(`/review/cases/${id}/close`, {
-        method: "POST",
-        json: { outcome, closureReason },
-      }),
+    responsePublicationDecision: (
+        responseId: string,
+        decision: "APPROVED" | "REJECTED",
+        reason: string
+    ) =>
+        request<{ id: string; publicationStatus: PublicationStatus }>(
+            `/review/responses/${responseId}/publication-decision`,
+            {
+                method: "POST",
+                json: { decision, reason },
+            }
+        ),
+
+    resolutionPublicationDecision: (
+        resolutionId: string,
+        decision: "APPROVED" | "REJECTED",
+        reason: string
+    ) =>
+        request<{ id: string; publicationStatus: PublicationStatus }>(
+            `/review/resolutions/${resolutionId}/publication-decision`,
+            {
+                method: "POST",
+                json: { decision, reason },
+            }
+        ),
+
+    close: (id: string, outcome: string, closureReason: string) =>
+        request<CaseSummaryDto>(`/review/cases/${id}/close`, {
+            method: "POST",
+            json: { outcome, closureReason },
+        }),
 };
 
 // ---------------------------------------------------------------------------
 // Institution
 // ---------------------------------------------------------------------------
 export const institutionApi = {
-  assignedCases: () => request<CaseSummaryDto[]>("/institution/cases"),
-  getCase: (id: string) => request<FullCaseWorkspaceResponse>(`/institution/cases/${id}`),
+    assignedCases: () => request<CaseSummaryDto[]>("/institution/cases"),
+    getCase: (id: string) => request<FullCaseWorkspaceResponse>(`/institution/cases/${id}`),
 
-  submitResponse: (id: string, responseText: string) =>
-      request<CaseSummaryDto>(`/institution/cases/${id}/response`, {
-        method: "POST",
-        json: { responseText },
-      }),
+    submitResponse: (id: string, responseText: string) =>
+        request<CaseSummaryDto>(`/institution/cases/${id}/response`, {
+            method: "POST",
+            json: { responseText },
+        }),
 
-  uploadFollowUpEvidence: async (caseId: string, file: File, description?: string) => {
-    const form = new FormData();
-    form.append("file", file);
-    if (description) form.append("description", description);
-    const res = await fetch(`${BASE}/institution/cases/${caseId}/resolution-evidence`, {
-      method: "POST",
-      credentials: "include",
-      body: form,
-    });
-    const payload = await res.json().catch(() => null);
-    if (!res.ok) {
-      const err = (payload ?? {}) as { code?: string; message?: string };
-      throw new ApiError(res.status, err.code ?? "UNKNOWN_ERROR", err.message ?? res.statusText);
-    }
-    return payload as Evidence;
-  },
+    uploadFollowUpEvidence: (caseId: string, file: File, description?: string) =>
+        uploadFile<Evidence>(`/institution/cases/${caseId}/resolution-evidence`, file, description),
 
-  submitCorrectiveAction: (id: string, description: string, followUpEvidenceId?: string) =>
-      request<CaseSummaryDto>(`/institution/cases/${id}/resolution`, {
-        method: "POST",
-        json: { description, followUpEvidenceId },
-      }),
+    submitCorrectiveAction: (id: string, description: string, followUpEvidenceId?: string) =>
+        request<CaseSummaryDto>(`/institution/cases/${id}/resolution`, {
+            method: "POST",
+            json: { description, followUpEvidenceId },
+        }),
 };
 
 export type { Resolution };
