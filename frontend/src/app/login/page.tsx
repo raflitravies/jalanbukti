@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState, useSyncExternalStore, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth, roleHome } from "@/lib/auth-context";
@@ -9,6 +9,8 @@ import type { UserResponse } from "@/types/api";
 import { Icon } from "@/components/ui";
 
 type SignalState = "YELLOW" | "RED" | "GREEN";
+
+const emptySubscribe = () => () => {};
 
 export default function LoginPage() {
   const { login } = useAuth();
@@ -22,13 +24,22 @@ export default function LoginPage() {
   const [signal, setSignal] = useState<SignalState>("YELLOW");
   const [animCycle, setAnimCycle] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const [dismissedRegistered, setDismissedRegistered] = useState(false);
   const [verifiedUser, setVerifiedUser] = useState<UserResponse | null>(null);
+
+  const isRegisteredParam = useSyncExternalStore(
+      emptySubscribe,
+      () => new URLSearchParams(window.location.search).get("registered") === "1",
+      () => false
+  );
+  const justRegistered = isRegisteredParam && !dismissedRegistered;
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     if (submitting || verifiedUser) return;
 
     setError(null);
+    setDismissedRegistered(true);
     setSubmitting(true);
     setSignal("YELLOW");
 
@@ -235,6 +246,15 @@ export default function LoginPage() {
               }`}
           >
             <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+              {justRegistered && !error && !verifiedUser && (
+                  <div className="rounded-lg bg-status-green-bg border border-status-green-text/20 px-3.5 py-2.5 flex items-start gap-2.5 text-status-green-text">
+                    <Icon name="check_circle" className="text-title-md shrink-0 mt-0.5" />
+                    <p className="font-body text-body-sm leading-snug">
+                      Akun berhasil dibuat. Silakan masuk dengan email dan kata sandi Anda.
+                    </p>
+                  </div>
+              )}
+
               {error && (
                   <div
                       role="alert"

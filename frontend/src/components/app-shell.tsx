@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth, roleHome } from "@/lib/auth-context";
@@ -83,14 +84,23 @@ export function AppShell({
   const { user, logout } = useAuth();
   const pathname = usePathname();
   const router = useRouter();
+  const [confirmLogoutOpen, setConfirmLogoutOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
+
   const nav = navForRole(user?.role);
   const homeHref = user ? roleHome(user.role) : "/";
   const focusMode = hideNav ?? isFormOrWorkspaceRoute(pathname);
   const backDest = getBackDestination(pathname, homeHref);
 
-  async function handleLogout() {
-    await logout();
-    router.push("/login");
+  async function handleConfirmLogout() {
+    setLoggingOut(true);
+    try {
+      await logout();
+      setConfirmLogoutOpen(false);
+      router.push("/login");
+    } finally {
+      setLoggingOut(false);
+    }
   }
 
   return (
@@ -158,7 +168,7 @@ export function AppShell({
 
                 <button
                     type="button"
-                    onClick={handleLogout}
+                    onClick={() => setConfirmLogoutOpen(true)}
                     title="Keluar"
                     className="inline-flex items-center gap-1.5 rounded-full bg-light-surface-container border border-soft-gray hover:border-brand-red/50 hover:bg-status-red-bg text-light-on-surface-variant hover:text-brand-red px-3.5 py-2 font-label text-label-sm transition-colors cursor-pointer card-shadow-sm"
                 >
@@ -225,6 +235,57 @@ export function AppShell({
                   );
                 })}
               </nav>
+            </div>
+        )}
+
+        {/* Modal Konfirmasi Logout */}
+        {confirmLogoutOpen && (
+            <div
+                className="fixed inset-0 z-50 flex items-center justify-center bg-deep-navy/60 backdrop-blur-xs p-4"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="logout-modal-title"
+                onClick={() => !loggingOut && setConfirmLogoutOpen(false)}
+            >
+              <div
+                  className="w-full max-w-sm rounded-2xl bg-light-surface-container border border-soft-gray p-6 shadow-2xl flex flex-col gap-4"
+                  onClick={(e) => e.stopPropagation()}
+              >
+                <div className="flex items-start gap-3">
+              <span className="w-10 h-10 rounded-full bg-status-red-bg text-brand-red flex items-center justify-center shrink-0">
+                <Icon name="logout" className="text-title-md" />
+              </span>
+                  <div className="flex flex-col gap-1">
+                    <h2 id="logout-modal-title" className="font-headline text-headline-sm text-navy">
+                      Konfirmasi Keluar
+                    </h2>
+                    <p className="font-body text-body-sm text-light-on-surface-variant">
+                      Apakah Anda yakin ingin keluar dari akun{" "}
+                      {user?.name ? <strong className="text-navy">{user.name}</strong> : "ini"}?
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-end gap-2.5 pt-2">
+                  <button
+                      type="button"
+                      disabled={loggingOut}
+                      onClick={() => setConfirmLogoutOpen(false)}
+                      className="rounded-full bg-light-surface border border-soft-gray hover:bg-light-secondary-container/40 text-navy px-4 py-2 font-label text-label-sm transition-colors cursor-pointer disabled:opacity-50"
+                  >
+                    Batal
+                  </button>
+                  <button
+                      type="button"
+                      disabled={loggingOut}
+                      onClick={handleConfirmLogout}
+                      className="inline-flex items-center gap-1.5 rounded-full bg-brand-red hover:brightness-105 text-white px-4 py-2 font-label text-label-sm shadow-sm transition-all cursor-pointer disabled:opacity-50"
+                  >
+                    <Icon name="logout" className="text-body-md" />
+                    <span>{loggingOut ? "Keluar..." : "Ya, Keluar"}</span>
+                  </button>
+                </div>
+              </div>
             </div>
         )}
       </div>

@@ -145,16 +145,7 @@ function ReviewerWorkspace({ id }: { id: string }) {
 
   return (
       <div className="flex flex-col gap-6 max-w-4xl mx-auto">
-        {/* Top Bar: Tombol Kembali */}
-        <div className="flex items-center justify-between gap-3">
-          <Link
-              href="/reviewer"
-              className="inline-flex items-center gap-2 rounded-full bg-light-surface-container border border-soft-gray hover:border-teal hover:bg-light-secondary-container/40 text-navy px-4 py-2 font-label text-label-sm transition-colors card-shadow-sm"
-          >
-            <Icon name="arrow_back" className="text-body-md text-teal" />
-            <span>Kembali ke Antrian</span>
-          </Link>
-        </div>
+
 
         {/* Header Kasus */}
         <div className="flex flex-col gap-2">

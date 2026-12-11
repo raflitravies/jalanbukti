@@ -10,13 +10,13 @@ export function Icon({ name, className = "" }: { name: string; className?: strin
 }
 
 const buttonBase =
-  "inline-flex items-center justify-center gap-2 min-h-12 rounded-full px-6 py-3 font-label text-label-lg transition-colors duration-state-change disabled:opacity-50 disabled:pointer-events-none";
+    "inline-flex items-center justify-center gap-2 min-h-12 rounded-full px-6 py-3 font-label text-label-lg transition-all duration-state-change cursor-pointer disabled:opacity-50 disabled:pointer-events-none";
 
 const variants = {
-  primary: "bg-teal text-light-on-secondary hover:bg-light-secondary-container hover:text-navy shadow-sm",
+  primary: "bg-teal text-white hover:bg-[#1D6662] active:bg-[#17524F] shadow-sm",
   secondary:
-    "border border-navy bg-light-surface-container text-navy hover:bg-soft-gray",
-  danger: "bg-brand-red text-white hover:bg-status-red-text",
+      "border border-navy bg-light-surface-container text-navy hover:bg-soft-gray",
+  danger: "bg-brand-red text-white hover:brightness-90",
   ghost: "text-navy hover:bg-soft-gray",
   amber: "bg-amber text-on-amber hover:brightness-95 shadow-sm",
 };
