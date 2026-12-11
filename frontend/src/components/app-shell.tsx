@@ -60,6 +60,19 @@ function isFormOrWorkspaceRoute(pathname: string): boolean {
   return false;
 }
 
+function getBackDestination(pathname: string, homeHref: string): { href: string; label: string } {
+  if (pathname.startsWith("/reviewer/cases/")) {
+    return { href: "/reviewer", label: "Kembali ke Antrian" };
+  }
+  if (pathname.startsWith("/institution/cases/")) {
+    return { href: "/institution", label: "Kembali ke Tugas Dinas" };
+  }
+  if (pathname.startsWith("/cases/") && pathname !== "/cases/new") {
+    return { href: "/cases/my", label: "Kembali ke Laporan" };
+  }
+  return { href: homeHref, label: "Kembali ke Beranda" };
+}
+
 export function AppShell({
                            children,
                            hideNav,
@@ -73,6 +86,7 @@ export function AppShell({
   const nav = navForRole(user?.role);
   const homeHref = user ? roleHome(user.role) : "/";
   const focusMode = hideNav ?? isFormOrWorkspaceRoute(pathname);
+  const backDest = getBackDestination(pathname, homeHref);
 
   async function handleLogout() {
     await logout();
@@ -100,8 +114,28 @@ export function AppShell({
             </div>
           </Link>
 
-          {/* Right Controls: Hidden on Form/Workspace Focus Mode */}
-          {!focusMode && (
+          {/* Right Controls */}
+          {focusMode ? (
+              <div className="flex items-center gap-2">
+                <Link
+                    href={backDest.href}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-light-surface-container border border-soft-gray hover:border-teal hover:bg-light-secondary-container/40 text-navy px-4 py-2 font-label text-label-sm transition-colors card-shadow-sm"
+                >
+                  <Icon name="arrow_back" className="text-body-md text-teal" />
+                  <span>{backDest.label}</span>
+                </Link>
+                {backDest.href !== homeHref && (
+                    <Link
+                        href={homeHref}
+                        title="Beranda"
+                        className="inline-flex items-center gap-1.5 rounded-full bg-light-surface-container border border-soft-gray hover:border-teal text-light-on-surface-variant hover:text-navy px-3.5 py-2 font-label text-label-sm transition-colors card-shadow-sm"
+                    >
+                      <Icon name="home" className="text-body-md" />
+                      <span className="hidden sm:inline">Beranda</span>
+                    </Link>
+                )}
+              </div>
+          ) : (
               <div className="flex items-center gap-2">
                 {user && (
                     <Link
