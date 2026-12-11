@@ -1,10 +1,20 @@
 package com.jalanbukti.admin.api;
 
+import com.jalanbukti.identity.domain.Role;
 import com.jalanbukti.identity.infrastructure.AuthenticatedUser;
 import com.jalanbukti.shared.exception.BusinessException;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
@@ -19,9 +29,11 @@ import java.util.UUID;
 public class AdminController {
 
     private final JdbcTemplate jdbc;
+    private final PasswordEncoder passwordEncoder;
 
-    public AdminController(JdbcTemplate jdbc) {
+    public AdminController(JdbcTemplate jdbc, PasswordEncoder passwordEncoder) {
         this.jdbc = jdbc;
+        this.passwordEncoder = passwordEncoder;
     }
 
     public record AdminUserItem(
@@ -31,6 +43,19 @@ public class AdminController {
             String role,
             boolean active,
             Instant createdAt
+    ) {}
+
+    public record CreateStaffRequest(
+            @NotBlank
+            @Size(max = 120)
+            @Pattern(
+                    regexp = "^[^<>\\x00-\\x1F\\x7F]*$",
+                    message = "Nama tidak boleh mengandung karakter <, >, atau karakter kontrol."
+            )
+            String name,
+            @NotBlank @Email @Size(max = 160) String email,
+            @NotBlank @Size(min = 8, max = 72) String password,
+            @NotNull Role role
     ) {}
 
     public record AuditLogItem(
@@ -65,6 +90,70 @@ public class AdminController {
                     );
                 }
         );
+    }
+
+    @PostMapping("/users")
+    @Transactional
+    public ResponseEntity<AdminUserItem> createStaffUser(
+            @AuthenticationPrincipal AuthenticatedUser admin,
+            @Valid @RequestBody CreateStaffRequest request) {
+
+        if (request.role() == Role.CITIZEN) {
+            throw new BusinessException(
+                    HttpStatus.UNPROCESSABLE_ENTITY,
+                    "INVALID_STAFF_ROLE",
+                    "Admin hanya dapat membuat akun untuk peran Reviewer, Institution, atau Admin."
+            );
+        }
+
+        String normalizedEmail = request.email().trim().toLowerCase();
+        Integer existing = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM users WHERE LOWER(email) = ?",
+                Integer.class,
+                normalizedEmail
+        );
+        if (existing != null && existing > 0) {
+            throw new BusinessException(
+                    HttpStatus.CONFLICT,
+                    "EMAIL_ALREADY_REGISTERED",
+                    "Email sudah terdaftar."
+            );
+        }
+
+        UUID newUserId = UUID.randomUUID();
+        String trimmedName = request.name().trim();
+        Instant now = Instant.now();
+
+        jdbc.update("""
+                INSERT INTO users (id, name, email, password_hash, role, active, created_at, updated_at)
+                VALUES (?, ?, ?, ?, ?, true, NOW(), NOW())
+                """,
+                newUserId,
+                trimmedName,
+                normalizedEmail,
+                passwordEncoder.encode(request.password()),
+                request.role().name()
+        );
+
+        jdbc.update("""
+                INSERT INTO audit_logs (id, actor_id, action, target_type, target_id, description)
+                VALUES (?, ?, 'USER_CREATED', 'USER', ?, ?)
+                """,
+                UUID.randomUUID(),
+                admin.id(),
+                newUserId,
+                "Admin membuat akun " + request.role().name() + " baru (" + normalizedEmail + ")."
+        );
+
+        //noinspection JvmTaintAnalysis
+        return ResponseEntity.status(HttpStatus.CREATED).body(new AdminUserItem(
+                newUserId,
+                trimmedName,
+                normalizedEmail,
+                request.role().name(),
+                true,
+                now
+        ));
     }
 
     @PatchMapping("/users/{id}/toggle-active")
@@ -106,6 +195,54 @@ public class AdminController {
                 "Admin mengubah status aktif akun menjadi " + nextActive + ".");
 
         return Map.of("id", id, "active", nextActive);
+    }
+
+    @DeleteMapping("/users/{id}")
+    @Transactional
+    public Map<String, Object> deleteUser(
+            @AuthenticationPrincipal AuthenticatedUser admin,
+            @PathVariable UUID id) {
+
+        if (admin.id().equals(id)) {
+            throw new BusinessException(
+                    HttpStatus.UNPROCESSABLE_ENTITY,
+                    "SELF_DELETION_FORBIDDEN",
+                    "Administrator tidak dapat menghapus akunnya sendiri."
+            );
+        }
+
+        List<String> emails = jdbc.queryForList("SELECT email FROM users WHERE id = ?", String.class, id);
+        if (emails.isEmpty()) {
+            throw new BusinessException(HttpStatus.NOT_FOUND, "USER_NOT_FOUND", "Akun tidak ditemukan.");
+        }
+
+        String targetEmail = emails.getFirst();
+        if (targetEmail.endsWith("@jalanbukti.demo")) {
+            throw new BusinessException(
+                    HttpStatus.UNPROCESSABLE_ENTITY,
+                    "DEMO_ACCOUNT_PROTECTED",
+                    "Akun demo bawaan tidak dapat dihapus."
+            );
+        }
+
+        try {
+            jdbc.update("DELETE FROM users WHERE id = ?", id);
+        } catch (DataIntegrityViolationException ex) {
+            throw new BusinessException(
+                    HttpStatus.CONFLICT,
+                    "USER_HAS_AUDIT_HISTORY",
+                    "Akun memiliki riwayat laporan atau jejak audit permanen sehingga tidak dapat dihapus. Gunakan fitur Freeze untuk membekukan akses."
+            );
+        }
+
+        jdbc.update("""
+                INSERT INTO audit_logs (id, actor_id, action, target_type, target_id, description)
+                VALUES (?, ?, 'USER_DELETED', 'USER', ?, ?)
+                """,
+                UUID.randomUUID(), admin.id(), id,
+                "Admin menghapus akun pengguna (" + targetEmail + ").");
+
+        return Map.of("id", id, "deleted", true);
     }
 
     @GetMapping("/audit-logs")

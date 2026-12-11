@@ -182,6 +182,90 @@ public class AuthController {
                 user.getId(), user.getName(), user.getEmail(), user.getRole(), true));
     }
 
+    public record UpdateProfileRequest(
+            @NotBlank
+            @Size(max = 120)
+            @Pattern(
+                    regexp = "^[^<>\\x00-\\x1F\\x7F]*$",
+                    message = "Nama tidak boleh mengandung karakter <, >, atau karakter kontrol."
+            )
+            String name) {}
+
+    public record ChangePasswordRequest(
+            @NotBlank String currentPassword,
+            @NotBlank @Size(min = 8, max = 72) String newPassword) {}
+
+    @PatchMapping("/profile")
+    @Transactional
+    public ResponseEntity<UserResponse> updateProfile(
+            @AuthenticationPrincipal AuthenticatedUser principal,
+            @Valid @RequestBody UpdateProfileRequest request) {
+
+        if (principal == null) {
+            throw new BusinessException(HttpStatus.UNAUTHORIZED, "UNAUTHENTICATED", "Sesi tidak ditemukan.");
+        }
+
+        User user = userRepository.findById(principal.id())
+                .filter(User::isActive)
+                .orElseThrow(() -> new BusinessException(HttpStatus.UNAUTHORIZED, "UNAUTHENTICATED", "Akun tidak aktif."));
+
+        if (user.getEmail().endsWith("@jalanbukti.demo")) {
+            throw new BusinessException(
+                    HttpStatus.UNPROCESSABLE_ENTITY,
+                    "DEMO_ACCOUNT_PROTECTED",
+                    "Profil akun demo tidak dapat diubah."
+            );
+        }
+
+        String trimmedName = request.name().trim();
+        jdbc.update("UPDATE users SET name = ?, updated_at = NOW() WHERE id = ?", trimmedName, user.getId());
+
+        //noinspection JvmTaintAnalysis
+        return ResponseEntity.ok(new UserResponse(
+                user.getId(),
+                trimmedName,
+                user.getEmail(),
+                user.getRole(),
+                true
+        ));
+    }
+
+    @PostMapping("/change-password")
+    @Transactional
+    public ResponseEntity<Void> changePassword(
+            @AuthenticationPrincipal AuthenticatedUser principal,
+            @Valid @RequestBody ChangePasswordRequest request) {
+
+        if (principal == null) {
+            throw new BusinessException(HttpStatus.UNAUTHORIZED, "UNAUTHENTICATED", "Sesi tidak ditemukan.");
+        }
+
+        User user = userRepository.findById(principal.id())
+                .filter(User::isActive)
+                .orElseThrow(() -> new BusinessException(HttpStatus.UNAUTHORIZED, "UNAUTHENTICATED", "Akun tidak aktif."));
+
+        if (user.getEmail().endsWith("@jalanbukti.demo")) {
+            throw new BusinessException(
+                    HttpStatus.UNPROCESSABLE_ENTITY,
+                    "DEMO_ACCOUNT_PROTECTED",
+                    "Kata sandi akun demo tidak dapat diubah."
+            );
+        }
+
+        if (!passwordEncoder.matches(request.currentPassword(), user.getPasswordHash())) {
+            throw new BusinessException(
+                    HttpStatus.BAD_REQUEST,
+                    "INVALID_CURRENT_PASSWORD",
+                    "Kata sandi saat ini tidak sesuai."
+            );
+        }
+
+        String encoded = passwordEncoder.encode(request.newPassword());
+        jdbc.update("UPDATE users SET password_hash = ?, updated_at = NOW() WHERE id = ?", encoded, user.getId());
+
+        return ResponseEntity.noContent().build();
+    }
+
     private void attachAuthCookie(HttpServletResponse response, User user) {
         String token = jwtService.generateToken(user.getId(), user.getEmail(), user.getRole());
         ResponseCookie cookie = ResponseCookie.from(JwtAuthenticationFilter.AUTH_COOKIE_NAME, token)
