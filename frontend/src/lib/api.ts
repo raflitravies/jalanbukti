@@ -121,6 +121,16 @@ export const authApi = {
             json: { currentPassword, newPassword },
         }),
     logout: () => request<void>("/auth/logout", { method: "POST" }),
+    verifyEmail: (token: string) =>
+        request<{ message: string }>("/auth/verify-email", {
+            method: "POST",
+            json: { token },
+        }),
+    resendVerification: (email: string) =>
+        request<{ message: string }>("/auth/resend-verification", {
+            method: "POST",
+            json: { email },
+        }),
 };
 
 // ---------------------------------------------------------------------------

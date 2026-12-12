@@ -6,6 +6,7 @@ import com.jalanbukti.identity.domain.Role;
 import com.jalanbukti.identity.domain.User;
 import com.jalanbukti.identity.domain.UserRepository;
 import com.jalanbukti.identity.infrastructure.AuthenticatedUser;
+import com.jalanbukti.identity.infrastructure.EmailVerificationService;
 import com.jalanbukti.identity.infrastructure.JwtAuthenticationFilter;
 import com.jalanbukti.identity.infrastructure.JwtService;
 import com.jalanbukti.identity.infrastructure.LoginRateLimiter;
@@ -27,7 +28,10 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 
 import java.sql.Timestamp;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.Arrays;
+import java.util.Map;
 import java.util.UUID;
 
 @RestController
@@ -40,6 +44,7 @@ public class AuthController {
     private final LoginRateLimiter rateLimiter;
     private final boolean secureCookie;
     private final JdbcTemplate jdbc;
+    private final EmailVerificationService emailVerificationService;
 
     public AuthController(
             UserRepository userRepository,
@@ -47,12 +52,14 @@ public class AuthController {
             JwtService jwtService,
             LoginRateLimiter rateLimiter,
             JdbcTemplate jdbc,
+            EmailVerificationService emailVerificationService,
             @Value("${app.cookie.secure:false}") boolean secureCookie) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.rateLimiter = rateLimiter;
         this.jdbc = jdbc;
+        this.emailVerificationService = emailVerificationService;
         this.secureCookie = secureCookie;
     }
 
@@ -77,6 +84,14 @@ public class AuthController {
                     HttpStatus.UNAUTHORIZED,
                     "INVALID_CREDENTIALS",
                     "Email atau kata sandi tidak valid."
+            );
+        }
+
+        if (!user.isEmailVerified()) {
+            throw new BusinessException(
+                    HttpStatus.FORBIDDEN,
+                    "EMAIL_NOT_VERIFIED",
+                    "Email Anda belum diverifikasi. Silakan cek kotak masuk atau folder spam email Anda."
             );
         }
 
@@ -153,8 +168,7 @@ public class AuthController {
     @PostMapping("/register")
     @Transactional
     public ResponseEntity<UserResponse> register(
-            @Valid @RequestBody RegisterRequest request,
-            HttpServletResponse response) {
+            @Valid @RequestBody RegisterRequest request) {
 
         String email = request.email().trim().toLowerCase();
         rateLimiter.checkAllowed("register:" + email);
@@ -167,19 +181,96 @@ public class AuthController {
             );
         }
 
-        User user = userRepository.save(new User(
+        String rawToken = emailVerificationService.generateRawToken();
+        String tokenHash = emailVerificationService.hashToken(rawToken);
+
+        User user = new User(
                 UUID.randomUUID(),
                 request.name().trim(),
                 email,
                 passwordEncoder.encode(request.password()),
                 Role.CITIZEN
-        ));
+        );
+        user.setVerificationToken(tokenHash, Instant.now().plus(24, ChronoUnit.HOURS));
+        userRepository.save(user);
 
-        attachAuthCookie(response, user);
+        emailVerificationService.sendVerificationEmail(user.getEmail(), user.getName(), rawToken);
 
-//noinspection JvmTaintAnalysis
+        //noinspection JvmTaintAnalysis
         return ResponseEntity.status(HttpStatus.CREATED).body(new UserResponse(
                 user.getId(), user.getName(), user.getEmail(), user.getRole(), true));
+    }
+
+    public record VerifyEmailRequest(@NotBlank @Size(max = 128) String token) {}
+    public record ResendVerificationRequest(@NotBlank @Email @Size(max = 160) String email) {}
+
+    @PostMapping("/verify-email")
+    @Transactional
+    public ResponseEntity<Map<String, String>> verifyEmail(
+            @Valid @RequestBody VerifyEmailRequest request) {
+
+        String tokenHash = emailVerificationService.hashToken(request.token().trim());
+
+        User user = userRepository.findByVerificationTokenHash(tokenHash)
+                .filter(User::isActive)
+                .orElseThrow(() -> new BusinessException(
+                        HttpStatus.BAD_REQUEST,
+                        "INVALID_VERIFICATION_TOKEN",
+                        "Tautan verifikasi tidak valid atau sudah pernah digunakan."
+                ));
+
+        if (user.getVerificationExpiresAt() == null
+                || user.getVerificationExpiresAt().isBefore(Instant.now())) {
+
+            throw new BusinessException(
+                    HttpStatus.BAD_REQUEST,
+                    "VERIFICATION_TOKEN_EXPIRED",
+                    "Tautan verifikasi sudah kedaluwarsa. Silakan kirim ulang tautan verifikasi."
+            );
+        }
+
+        user.markEmailVerified();
+        userRepository.save(user);
+
+        return ResponseEntity.ok(Map.of(
+                "message",
+                "Email berhasil diverifikasi. Silakan masuk ke akun Anda."
+        ));
+    }
+
+    @PostMapping("/resend-verification")
+    @Transactional
+    public ResponseEntity<Map<String, String>> resendVerification(
+            @Valid @RequestBody ResendVerificationRequest request) {
+
+        String email = request.email().trim().toLowerCase();
+        rateLimiter.checkAllowed("resend-verify:" + email);
+
+        userRepository.findByEmailIgnoreCase(email)
+                .filter(User::isActive)
+                .filter(user -> !user.isEmailVerified())
+                .ifPresent(user -> {
+                    String rawToken = emailVerificationService.generateRawToken();
+                    String tokenHash = emailVerificationService.hashToken(rawToken);
+
+                    user.setVerificationToken(
+                            tokenHash,
+                            Instant.now().plus(24, ChronoUnit.HOURS)
+                    );
+
+                    userRepository.save(user);
+
+                    emailVerificationService.sendVerificationEmail(
+                            user.getEmail(),
+                            user.getName(),
+                            rawToken
+                    );
+                });
+
+        return ResponseEntity.ok(Map.of(
+                "message",
+                "Jika email terdaftar dan belum diverifikasi, tautan verifikasi baru telah dikirim."
+        ));
     }
 
     public record UpdateProfileRequest(

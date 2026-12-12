@@ -170,6 +170,7 @@ export interface FullCaseWorkspaceResponse {
   reviews: Review[];
   resolutions: Resolution[];
   events: CaseEvent[];
+  reporterEmail: string | null;
 }
 
 export interface PublicCaseSummary {

@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { use } from "react";
-import Link from "next/link";
 import { RoleGuard } from "@/components/role-guard";
 import { reviewerApi, ApiError } from "@/lib/api";
 import type { ClosureOutcome, FullCaseWorkspaceResponse } from "@/types/api";
@@ -40,6 +39,32 @@ const OUTCOMES: { value: ClosureOutcome; label: string }[] = [
 ];
 
 type ActionTab = "PRIMARY" | "INFO" | "PUBLICATION" | "CLOSE";
+
+function buildReporterMailto(
+    reporterEmail: string,
+    caseNumber: string,
+    title: string,
+    latestUpdate: string
+): string {
+  const safeSubject = `[JalanBukti] Pembaruan Laporan ${caseNumber} - ${title}`.replace(
+      /[\r\n]+/g,
+      " "
+  );
+  const body = [
+    "Halo Pelapor,",
+    "",
+    `Berikut informasi perkembangan terbaru untuk laporan Anda (${caseNumber}: ${title}):`,
+    "",
+    latestUpdate,
+    "",
+    "Anda dapat memantau detail perkembangan laporan melalui dashboard JalanBukti.",
+    "",
+    "Salam,",
+    "Tim Verifikator JalanBukti",
+  ].join("\n");
+
+  return `mailto:${encodeURIComponent(reporterEmail)}?subject=${encodeURIComponent(safeSubject)}&body=${encodeURIComponent(body)}`;
+}
 
 function ReviewerWorkspace({ id }: { id: string }) {
   const [data, setData] = useState<FullCaseWorkspaceResponse | null>(null);
@@ -97,6 +122,7 @@ function ReviewerWorkspace({ id }: { id: string }) {
 
   const {
     caseInfo,
+    reporterEmail,
     evidences,
     informationRequests,
     institutionResponses,
@@ -143,10 +169,23 @@ function ReviewerWorkspace({ id }: { id: string }) {
       ? activeTab
       : tabs[0]?.key ?? "PRIMARY";
 
+  const latestResponseText =
+      institutionResponses.length > 0
+          ? institutionResponses[institutionResponses.length - 1].responseText
+          : null;
+
+  const reporterMailtoHref =
+      reporterEmail && latestResponseText
+          ? buildReporterMailto(
+              reporterEmail,
+              caseInfo.caseNumber,
+              caseInfo.title,
+              `Institusi terkait telah memberikan tanggapan / jadwal tindak lanjut perbaikan:\n"${latestResponseText}"`
+          )
+          : null;
+
   return (
       <div className="flex flex-col gap-6 max-w-4xl mx-auto">
-
-
         {/* Header Kasus */}
         <div className="flex flex-col gap-2">
           <div className="flex items-center gap-2 flex-wrap">
@@ -176,13 +215,22 @@ function ReviewerWorkspace({ id }: { id: string }) {
         {waitingInstitutionSecondFeedback && (
             <Card className="flex items-start gap-3 bg-status-amber-bg border-none">
               <Icon name="hourglass_top" className="text-title-md text-status-amber-text shrink-0 mt-0.5" />
-              <div className="flex flex-col gap-1">
+              <div className="flex flex-col gap-2.5">
                 <p className="font-label text-label-md text-status-amber-text">
                   Menunggu Konfirmasi Penyelesaian Institusi
                 </p>
                 <p className="font-body text-body-sm text-status-amber-text">
                   Institusi telah mengirim tanggapan awal. Tombol publikasi dan penutupan kasus akan terbuka setelah institusi mengirim konfirmasi kedua bahwa perbaikan sudah selesai.
                 </p>
+                {reporterMailtoHref && (
+                    <a
+                        href={reporterMailtoHref}
+                        className="inline-flex items-center gap-2 rounded-full bg-teal hover:bg-[#1D6662] text-white px-4 py-2 font-label text-label-sm shadow-sm transition-colors w-fit"
+                    >
+                      <Icon name="mail" className="text-body-md" />
+                      <span>Kirim Info Perbaikan ke Email Pelapor</span>
+                    </a>
+                )}
               </div>
             </Card>
         )}
@@ -210,7 +258,7 @@ function ReviewerWorkspace({ id }: { id: string }) {
                           className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 font-label text-label-sm transition-colors cursor-pointer ${
                               isActive
                                   ? "bg-teal text-white shadow-sm"
-                                  : "bg-light-surface-container text-navy hover:bg-light-secondary-container/60"
+                                  : "bg-light-surface-container text-navy hover:bg-soft-gray"
                           }`}
                       >
                         <Icon name={tab.icon} className="text-body-md" />
@@ -597,7 +645,18 @@ function ReviewerWorkspace({ id }: { id: string }) {
 
         {institutionResponses.length > 0 && (
             <section className="flex flex-col gap-3">
-              <h2 className="font-headline text-headline-sm text-navy">Tanggapan Awal Institusi</h2>
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <h2 className="font-headline text-headline-sm text-navy">Tanggapan Awal Institusi</h2>
+                {reporterMailtoHref && (
+                    <a
+                        href={reporterMailtoHref}
+                        className="inline-flex items-center gap-1.5 rounded-full bg-teal hover:bg-[#1D6662] text-white px-4 py-2 font-label text-label-sm shadow-sm transition-colors"
+                    >
+                      <Icon name="mail" className="text-body-md" />
+                      <span>Kirim Email ke Pelapor</span>
+                    </a>
+                )}
+              </div>
               {institutionResponses.map((r) => (
                   <Card key={r.id} className="flex flex-col gap-2">
                     <div className="flex items-start justify-between gap-2">

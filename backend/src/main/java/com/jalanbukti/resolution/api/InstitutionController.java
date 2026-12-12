@@ -85,6 +85,7 @@ public class InstitutionController {
 
         return new FullCaseWorkspaceResponse(
                 CaseSummaryDto.from(c),
+                null,
                 evidenceRepository.findAllByCaseIdOrderBySubmittedAtAsc(id),
                 infoReqs,
                 responseRepository.findAllByCaseIdOrderBySubmittedAtAsc(id),

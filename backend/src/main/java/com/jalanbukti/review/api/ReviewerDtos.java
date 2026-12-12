@@ -53,6 +53,7 @@ public final class ReviewerDtos {
 
     public record FullCaseWorkspaceResponse(
             CaseSummaryDto caseInfo,
+            String reporterEmail,
             List<Evidence> evidences,
             List<InformationRequestView> informationRequests,
             List<InstitutionResponse> institutionResponses,

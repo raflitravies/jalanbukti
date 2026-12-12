@@ -27,6 +27,15 @@ public class User {
     @Column(nullable = false)
     private boolean active = true;
 
+    @Column(name = "email_verified", nullable = false)
+    private boolean emailVerified = false;
+
+    @Column(name = "verification_token_hash", length = 64)
+    private String verificationTokenHash;
+
+    @Column(name = "verification_expires_at")
+    private Instant verificationExpiresAt;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -42,7 +51,21 @@ public class User {
         this.passwordHash = passwordHash;
         this.role = role;
         this.active = true;
+        this.emailVerified = (role != Role.CITIZEN);
         this.createdAt = Instant.now();
+        this.updatedAt = Instant.now();
+    }
+
+    public void setVerificationToken(String tokenHash, Instant expiresAt) {
+        this.verificationTokenHash = tokenHash;
+        this.verificationExpiresAt = expiresAt;
+        this.updatedAt = Instant.now();
+    }
+
+    public void markEmailVerified() {
+        this.emailVerified = true;
+        this.verificationTokenHash = null;
+        this.verificationExpiresAt = null;
         this.updatedAt = Instant.now();
     }
 
@@ -52,6 +75,9 @@ public class User {
     public String getPasswordHash() { return passwordHash; }
     public Role getRole() { return role; }
     public boolean isActive() { return active; }
+    public boolean isEmailVerified() { return emailVerified; }
+    public String getVerificationTokenHash() { return verificationTokenHash; }
+    public Instant getVerificationExpiresAt() { return verificationExpiresAt; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
 }

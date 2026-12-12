@@ -4,7 +4,7 @@ import { useState, useSyncExternalStore, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth, roleHome } from "@/lib/auth-context";
-import { ApiError } from "@/lib/api";
+import { authApi, ApiError } from "@/lib/api";
 import type { UserResponse } from "@/types/api";
 import { Icon } from "@/components/ui";
 
@@ -24,6 +24,9 @@ export default function LoginPage() {
   const [signal, setSignal] = useState<SignalState>("YELLOW");
   const [animCycle, setAnimCycle] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const [unverifiedEmail, setUnverifiedEmail] = useState(false);
+  const [resending, setResending] = useState(false);
+  const [resendNotice, setResendNotice] = useState<string | null>(null);
   const [dismissedRegistered, setDismissedRegistered] = useState(false);
   const [verifiedUser, setVerifiedUser] = useState<UserResponse | null>(null);
 
@@ -39,6 +42,8 @@ export default function LoginPage() {
     if (submitting || verifiedUser) return;
 
     setError(null);
+    setUnverifiedEmail(false);
+    setResendNotice(null);
     setDismissedRegistered(true);
     setSubmitting(true);
     setSignal("YELLOW");
@@ -53,20 +58,40 @@ export default function LoginPage() {
         router.push(roleHome(user.role));
       }, 1350);
     } catch (err) {
-      setError(
-          err instanceof ApiError
-              ? err.message
-              : "Email atau kata sandi tidak sesuai."
-      );
+      if (err instanceof ApiError) {
+        setError(err.message);
+        setUnverifiedEmail(err.code === "EMAIL_NOT_VERIFIED");
+      } else {
+        setError("Email atau kata sandi tidak sesuai.");
+        setUnverifiedEmail(false);
+      }
       setSignal("RED");
       setAnimCycle((c) => c + 1);
       setSubmitting(false);
     }
   }
 
+  async function handleResendVerification() {
+    if (!email.trim() || resending) return;
+    setResending(true);
+    setResendNotice(null);
+    try {
+      const res = await authApi.resendVerification(email.trim());
+      setResendNotice(res.message);
+      setUnverifiedEmail(false);
+      setError(null);
+      setSignal("YELLOW");
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Gagal mengirim ulang tautan verifikasi.");
+    } finally {
+      setResending(false);
+    }
+  }
+
   function resetToReady() {
     if (error) {
       setError(null);
+      setUnverifiedEmail(false);
       setSignal("YELLOW");
     }
   }
@@ -121,15 +146,13 @@ export default function LoginPage() {
           <div className="absolute bottom-11 left-[68%] sm:left-[64%] flex flex-col items-center">
             <div className="relative flex items-center">
               <div className="rounded-xl bg-[#0A1420] border-2 border-dark-outline px-3 py-2 flex items-center gap-2.5 shadow-xl">
-                {/* Red */}
-                <span
-                    className={`w-4 h-4 rounded-full transition-all duration-300 ${
-                        signal === "RED"
-                            ? "bg-brand-red shadow-[0_0_18px_#C83E3A]"
-                            : "bg-brand-red/20"
-                    }`}
-                />
-                {/* Yellow */}
+              <span
+                  className={`w-4 h-4 rounded-full transition-all duration-300 ${
+                      signal === "RED"
+                          ? "bg-brand-red shadow-[0_0_18px_#C83E3A]"
+                          : "bg-brand-red/20"
+                  }`}
+              />
                 <span
                     className={`w-4 h-4 rounded-full transition-all duration-300 ${
                         signal === "YELLOW"
@@ -137,7 +160,6 @@ export default function LoginPage() {
                             : "bg-amber/20"
                     }`}
                 />
-                {/* Green */}
                 <span
                     className={`w-4 h-4 rounded-full transition-all duration-300 ${
                         signal === "GREEN"
@@ -148,7 +170,6 @@ export default function LoginPage() {
               </div>
               <div className="w-7 h-1.5 bg-dark-outline" />
             </div>
-            {/* Vertical Pole */}
             <div className="self-end mr-1.5 w-1.5 h-16 bg-dark-outline" />
           </div>
 
@@ -168,7 +189,6 @@ export default function LoginPage() {
                   }`}
               >
                 <svg width="116" height="46" viewBox="0 0 116 46" fill="none">
-                  {/* Headlight cone */}
                   <path
                       d="M108 23 L164 8 L164 38 Z"
                       fill={
@@ -177,19 +197,16 @@ export default function LoginPage() {
                             : "rgba(200,62,58,0.22)"
                       }
                   />
-                  {/* Sleek Car Body */}
                   <path
                       d="M12 29 L21 14.5 C23 11.5 26 10.5 30 10.5 L65 10.5 C69 10.5 72.5 12 75 15.2 L84 21.5 L102 23.8 C105.5 24.4 108 27 108 30.5 L108 35 C108 36.7 106.7 38 105 38 L10.5 38 C8.8 38 7.5 36.7 7.5 35 L7.5 32.3 C7.5 30.8 9.3 29 12 29 Z"
                       fill="#173B57"
                       stroke="#2DD4BF"
                       strokeWidth="1.8"
                   />
-                  {/* Cabin Glass */}
                   <path
                       d="M31 14 L63 14 L73 21.8 L26.5 21.8 Z"
                       fill="#0E1B2A"
                   />
-                  {/* Brake / Tail Light */}
                   <rect
                       x="7.5"
                       y="26"
@@ -198,7 +215,6 @@ export default function LoginPage() {
                       rx="1.8"
                       fill={signal === "RED" ? "#FF5A54" : "#E7A65B"}
                   />
-                  {/* Wheels */}
                   <circle cx="29" cy="38" r="7" fill="#0E1B2A" stroke="#A9CAEC" strokeWidth="1.8" />
                   <circle cx="29" cy="38" r="2.5" fill="#2DD4BF" />
                   <circle cx="85" cy="38" r="7" fill="#0E1B2A" stroke="#A9CAEC" strokeWidth="1.8" />
@@ -248,20 +264,39 @@ export default function LoginPage() {
             <form onSubmit={handleSubmit} className="flex flex-col gap-4">
               {justRegistered && !error && !verifiedUser && (
                   <div className="rounded-lg bg-status-green-bg border border-status-green-text/20 px-3.5 py-2.5 flex items-start gap-2.5 text-status-green-text">
-                    <Icon name="check_circle" className="text-title-md shrink-0 mt-0.5" />
+                    <Icon name="mark_email_read" className="text-title-md shrink-0 mt-0.5" />
                     <p className="font-body text-body-sm leading-snug">
-                      Akun berhasil dibuat. Silakan masuk dengan email dan kata sandi Anda.
+                      Akun berhasil dibuat. Silakan cek kotak masuk atau folder spam email Anda dan klik tautan verifikasi sebelum masuk.
                     </p>
+                  </div>
+              )}
+
+              {resendNotice && !error && (
+                  <div className="rounded-lg bg-status-green-bg border border-status-green-text/20 px-3.5 py-2.5 flex items-start gap-2.5 text-status-green-text">
+                    <Icon name="check_circle" className="text-title-md shrink-0 mt-0.5" />
+                    <p className="font-body text-body-sm leading-snug">{resendNotice}</p>
                   </div>
               )}
 
               {error && (
                   <div
                       role="alert"
-                      className="rounded-lg bg-status-red-bg border border-brand-red/30 px-3.5 py-2.5 flex items-start gap-2.5 text-status-red-text"
+                      className="rounded-lg bg-status-red-bg border border-brand-red/30 px-3.5 py-2.5 flex flex-col gap-2 text-status-red-text"
                   >
-                    <Icon name="error" className="text-title-md shrink-0 mt-0.5 text-brand-red" />
-                    <p className="font-body text-body-sm leading-snug">{error}</p>
+                    <div className="flex items-start gap-2.5">
+                      <Icon name="error" className="text-title-md shrink-0 mt-0.5 text-brand-red" />
+                      <p className="font-body text-body-sm leading-snug">{error}</p>
+                    </div>
+                    {unverifiedEmail && (
+                        <button
+                            type="button"
+                            disabled={resending}
+                            onClick={handleResendVerification}
+                            className="self-start ml-7 font-label text-label-sm underline text-brand-red hover:opacity-80 disabled:opacity-50 cursor-pointer"
+                        >
+                          {resending ? "Mengirim ulang..." : "Kirim ulang tautan verifikasi"}
+                        </button>
+                    )}
                   </div>
               )}
 
@@ -315,7 +350,7 @@ export default function LoginPage() {
                       type="button"
                       onClick={() => setShowPassword((s) => !s)}
                       aria-label="Tampilkan atau sembunyikan kata sandi"
-                      className="absolute right-2 w-10 h-10 rounded-full flex items-center justify-center text-light-on-surface-variant hover:text-navy transition-colors"
+                      className="absolute right-2 w-10 h-10 rounded-full flex items-center justify-center text-light-on-surface-variant hover:text-navy transition-colors cursor-pointer"
                   >
                     <Icon
                         name={showPassword ? "visibility_off" : "visibility"}
