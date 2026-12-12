@@ -23,19 +23,22 @@ public class EmailVerificationService {
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
 
     private final RestClient restClient;
-    private final String resendApiKey;
-    private final String mailFrom;
+    private final String brevoApiKey;
+    private final String senderEmail;
+    private final String senderName;
     private final String frontendUrl;
 
     public EmailVerificationService(
-            @Value("${app.mail.resend-api-key:}") String resendApiKey,
-            @Value("${app.mail.from:JalanBukti <onboarding@resend.dev>}") String mailFrom,
+            @Value("${app.mail.brevo-api-key:}") String brevoApiKey,
+            @Value("${app.mail.sender-email:}") String senderEmail,
+            @Value("${app.mail.sender-name:JalanBukti}") String senderName,
             @Value("${app.frontend-origin:http://localhost:3000}") String frontendUrl) {
         this.restClient = RestClient.builder()
-                .baseUrl("https://api.resend.com")
+                .baseUrl("https://api.brevo.com/v3")
                 .build();
-        this.resendApiKey = resendApiKey == null ? "" : resendApiKey.trim();
-        this.mailFrom = mailFrom;
+        this.brevoApiKey = brevoApiKey == null ? "" : brevoApiKey.trim();
+        this.senderEmail = senderEmail == null ? "" : senderEmail.trim();
+        this.senderName = (senderName == null || senderName.isBlank()) ? "JalanBukti" : senderName.trim();
         this.frontendUrl = frontendUrl.replaceAll("/+$", "");
     }
 
@@ -72,7 +75,7 @@ public class EmailVerificationService {
                 </div>
                 """.formatted(safeName, verifyLink, verifyLink);
 
-        sendHtmlEmail(recipientEmail, "Verifikasi Email Akun JalanBukti", html, verifyLink);
+        sendHtmlEmail(recipientEmail, recipientName, "Verifikasi Email Akun JalanBukti", html, verifyLink);
     }
 
     public void sendPasswordResetEmail(String toEmail, String name, String rawToken) {
@@ -92,25 +95,31 @@ public class EmailVerificationService {
                 </div>
                 """.formatted(escapeHtml(name), resetUrl, resetUrl);
 
-        sendHtmlEmail(toEmail, subject, html, resetUrl);
+        sendHtmlEmail(toEmail, name, subject, html, resetUrl);
     }
 
-    private void sendHtmlEmail(String recipientEmail, String subject, String html, String devLink) {
-        if (resendApiKey.isEmpty()) {
+    private void sendHtmlEmail(
+            String recipientEmail,
+            String recipientName,
+            String subject,
+            String html,
+            String devLink) {
+        if (brevoApiKey.isEmpty() || senderEmail.isEmpty()) {
             log.info("[DEV-MAIL] {} untuk {} -> {}", subject, recipientEmail, devLink);
             return;
         }
 
         try {
             restClient.post()
-                    .uri("/emails")
-                    .header("Authorization", "Bearer " + resendApiKey)
+                    .uri("/smtp/email")
+                    .header("api-key", brevoApiKey)
                     .contentType(MediaType.APPLICATION_JSON)
+                    .accept(MediaType.APPLICATION_JSON)
                     .body(Map.of(
-                            "from", mailFrom,
-                            "to", List.of(recipientEmail),
+                            "sender", Map.of("name", senderName, "email", senderEmail),
+                            "to", List.of(Map.of("email", recipientEmail, "name", recipientName)),
                             "subject", subject,
-                            "html", html
+                            "htmlContent", html
                     ))
                     .retrieve()
                     .toBodilessEntity();

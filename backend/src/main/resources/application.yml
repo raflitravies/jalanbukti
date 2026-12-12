@@ -36,10 +36,11 @@ management:
       show-details: never
 
 app:
-  frontend-url: ${FRONTEND_URL:http://localhost:3000}
+  frontend-origin: ${APP_FRONTEND_ORIGIN:http://localhost:3000}
   mail:
-    resend-api-key: ${RESEND_API_KEY:}
-    from: ${MAIL_FROM:JalanBukti <onboarding@resend.dev>}
+    brevo-api-key: ${BREVO_API_KEY:}
+    sender-email: ${BREVO_SENDER_EMAIL:}
+    sender-name: ${BREVO_SENDER_NAME:JalanBukti}
   jwt:
     secret: ${JWT_SECRET}
     expiration-ms: ${JWT_EXPIRATION:86400000}
