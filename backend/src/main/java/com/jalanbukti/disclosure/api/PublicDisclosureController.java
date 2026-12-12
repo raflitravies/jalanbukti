@@ -26,8 +26,8 @@ public class PublicDisclosureController {
         return jdbc.query("""
             SELECT c.id, c.case_number, c.project_id, c.work_item_id,
                    w.code AS work_item_code, w.name AS work_item_name,
-                   c.title, c.description, c.status, c.outcome,
-                   c.created_at, c.closed_at
+                   c.title, c.description, c.latitude, c.longitude,
+                   c.status, c.outcome, c.created_at, c.closed_at
             FROM cases c
             JOIN projects p ON p.id = c.project_id
             JOIN work_items w ON w.id = c.work_item_id
@@ -45,6 +45,8 @@ public class PublicDisclosureController {
                         rs.getString("work_item_name"),
                         rs.getString("title"),
                         rs.getString("description"),
+                        rs.getObject("latitude", Double.class),
+                        rs.getObject("longitude", Double.class),
                         rs.getString("status"),
                         rs.getString("outcome"),
                         toInstant(rs.getTimestamp("created_at")),
@@ -60,8 +62,8 @@ public class PublicDisclosureController {
         List<PublicCaseSummary> rows = jdbc.query("""
             SELECT c.id, c.case_number, c.project_id, c.work_item_id,
                    w.code AS work_item_code, w.name AS work_item_name,
-                   c.title, c.description, c.status, c.outcome,
-                   c.created_at, c.closed_at
+                   c.title, c.description, c.latitude, c.longitude,
+                   c.status, c.outcome, c.created_at, c.closed_at
             FROM cases c
             JOIN projects p ON p.id = c.project_id
             JOIN work_items w ON w.id = c.work_item_id
@@ -78,6 +80,8 @@ public class PublicDisclosureController {
                         rs.getString("work_item_name"),
                         rs.getString("title"),
                         rs.getString("description"),
+                        rs.getObject("latitude", Double.class),
+                        rs.getObject("longitude", Double.class),
                         rs.getString("status"),
                         rs.getString("outcome"),
                         toInstant(rs.getTimestamp("created_at")),

@@ -57,12 +57,6 @@ public class EmailVerificationService {
 
     public void sendVerificationEmail(String recipientEmail, String recipientName, String rawToken) {
         String verifyLink = frontendUrl + "/verify-email?token=" + rawToken;
-
-        if (resendApiKey.isEmpty()) {
-            log.info("[DEV-MAIL] Verifikasi email untuk {} -> {}", recipientEmail, verifyLink);
-            return;
-        }
-
         String safeName = escapeHtml(recipientName);
         String html = """
                 <div style="font-family:sans-serif;max-width:520px;margin:0 auto;color:#0F172A">
@@ -78,6 +72,35 @@ public class EmailVerificationService {
                 </div>
                 """.formatted(safeName, verifyLink, verifyLink);
 
+        sendHtmlEmail(recipientEmail, "Verifikasi Email Akun JalanBukti", html, verifyLink);
+    }
+
+    public void sendPasswordResetEmail(String toEmail, String name, String rawToken) {
+        String resetUrl = frontendUrl + "/reset-password?token=" + rawToken;
+        String subject = "Atur Ulang Kata Sandi Akun JalanBukti";
+        String html = """
+                <div style="font-family:Inter,Arial,sans-serif;max-width:520px;margin:0 auto;padding:24px;color:#0E1B2A">
+                  <h2 style="margin:0 0 12px">Halo %s,</h2>
+                  <p style="line-height:1.6">Kami menerima permintaan untuk mengatur ulang kata sandi akun JalanBukti Anda. Klik tombol di bawah untuk membuat kata sandi baru (berlaku 1 jam):</p>
+                  <p style="margin:24px 0">
+                    <a href="%s" style="background:#1F7A75;color:#ffffff;text-decoration:none;padding:12px 24px;border-radius:999px;font-weight:600;display:inline-block">
+                      Atur Ulang Kata Sandi
+                    </a>
+                  </p>
+                  <p style="font-size:13px;color:#475569;line-height:1.5">Jika tautan tidak bisa diklik, salin URL berikut ke browser Anda:<br/>%s</p>
+                  <p style="font-size:12px;color:#64748B;margin-top:24px">Jika Anda tidak merasa meminta pengaturan ulang kata sandi, abaikan email ini.</p>
+                </div>
+                """.formatted(escapeHtml(name), resetUrl, resetUrl);
+
+        sendHtmlEmail(toEmail, subject, html, resetUrl);
+    }
+
+    private void sendHtmlEmail(String recipientEmail, String subject, String html, String devLink) {
+        if (resendApiKey.isEmpty()) {
+            log.info("[DEV-MAIL] {} untuk {} -> {}", subject, recipientEmail, devLink);
+            return;
+        }
+
         try {
             restClient.post()
                     .uri("/emails")
@@ -86,14 +109,14 @@ public class EmailVerificationService {
                     .body(Map.of(
                             "from", mailFrom,
                             "to", List.of(recipientEmail),
-                            "subject", "Verifikasi Email Akun JalanBukti",
+                            "subject", subject,
                             "html", html
                     ))
                     .retrieve()
                     .toBodilessEntity();
         } catch (Exception ex) {
-            log.error("Gagal mengirim email verifikasi ke {}: {}", recipientEmail, ex.getMessage());
-            throw new IllegalStateException("Gagal mengirim email verifikasi. Silakan coba lagi beberapa saat.");
+            log.error("Gagal mengirim email ({}) ke {}: {}", subject, recipientEmail, ex.getMessage());
+            throw new IllegalStateException("Gagal mengirim email. Silakan coba lagi beberapa saat.");
         }
     }
 

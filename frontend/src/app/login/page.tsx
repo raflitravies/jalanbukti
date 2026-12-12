@@ -328,10 +328,21 @@ export default function LoginPage() {
                 />
               </label>
 
-              <label className="flex flex-col gap-1.5">
-                <span className="font-label text-label-md text-navy">Kata Sandi</span>
+              <div className="flex flex-col gap-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <label htmlFor="login-password" className="font-label text-label-md text-navy">
+                    Kata Sandi
+                  </label>
+                  <Link
+                      href="/forgot-password"
+                      className="font-label text-label-sm text-teal hover:underline"
+                  >
+                    Lupa kata sandi?
+                  </Link>
+                </div>
                 <div className="relative flex items-center">
                   <input
+                      id="login-password"
                       type={showPassword ? "text" : "password"}
                       required
                       value={password}
@@ -358,7 +369,7 @@ export default function LoginPage() {
                     />
                   </button>
                 </div>
-              </label>
+              </div>
 
               <button
                   type="submit"

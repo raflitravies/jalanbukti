@@ -97,7 +97,9 @@ public class CitizenCaseController {
                 principal.id(),
                 institutionId,
                 req.title().trim(),
-                req.description().trim()
+                req.description().trim(),
+                req.latitude(),
+                req.longitude()
         );
 
         caseRepository.save(entity);

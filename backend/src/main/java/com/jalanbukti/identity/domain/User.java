@@ -42,6 +42,26 @@ public class User {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
+    @Column(name = "reset_token_hash", length = 128)
+    private String resetTokenHash;
+
+    @Column(name = "reset_expires_at")
+    private Instant resetExpiresAt;
+
+    public String getResetTokenHash() { return resetTokenHash; }
+    public Instant getResetExpiresAt() { return resetExpiresAt; }
+
+    public void setPasswordResetToken(String tokenHash, Instant expiresAt) {
+        this.resetTokenHash = tokenHash;
+        this.resetExpiresAt = expiresAt;
+    }
+
+    public void completePasswordReset(String newPasswordHash) {
+        this.passwordHash = newPasswordHash;
+        this.resetTokenHash = null;
+        this.resetExpiresAt = null;
+    }
+
     protected User() {}
 
     public User(UUID id, String name, String email, String passwordHash, Role role) {

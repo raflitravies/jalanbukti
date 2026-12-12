@@ -382,4 +382,81 @@ public class AuthController {
 
         }
     }
+
+    public record ForgotPasswordRequest(@NotBlank @Email @Size(max = 160) String email) {}
+    public record ResetPasswordRequest(
+            @NotBlank @Size(max = 128) String token,
+            @NotBlank @Size(min = 8, max = 72) String newPassword) {}
+
+    @PostMapping("/forgot-password")
+    @Transactional
+    public ResponseEntity<Map<String, String>> forgotPassword(
+            @Valid @RequestBody ForgotPasswordRequest request) {
+
+        String email = request.email().trim().toLowerCase();
+        rateLimiter.checkAllowed("forgot-pw:" + email);
+
+        userRepository.findByEmailIgnoreCase(email)
+                .filter(User::isActive)
+                .filter(user -> !user.getEmail().endsWith("@jalanbukti.demo"))
+                .ifPresent(user -> {
+                    String rawToken = emailVerificationService.generateRawToken();
+                    String tokenHash = emailVerificationService.hashToken(rawToken);
+
+                    user.setPasswordResetToken(
+                            tokenHash,
+                            Instant.now().plus(1, ChronoUnit.HOURS)
+                    );
+
+                    userRepository.save(user);
+
+                    emailVerificationService.sendPasswordResetEmail(
+                            user.getEmail(),
+                            user.getName(),
+                            rawToken
+                    );
+                });
+
+        return ResponseEntity.ok(Map.of(
+                "message",
+                "Jika email terdaftar, tautan pengaturan ulang kata sandi telah dikirim ke kotak masuk Anda."
+        ));
+    }
+
+    @PostMapping("/reset-password")
+    @Transactional
+    public ResponseEntity<Map<String, String>> resetPassword(
+            @Valid @RequestBody ResetPasswordRequest request) {
+
+        String tokenHash = emailVerificationService.hashToken(request.token().trim());
+
+        User user = userRepository.findByResetTokenHash(tokenHash)
+                .filter(User::isActive)
+                .orElseThrow(() -> new BusinessException(
+                        HttpStatus.BAD_REQUEST,
+                        "INVALID_RESET_TOKEN",
+                        "Tautan pengaturan ulang kata sandi tidak valid atau sudah digunakan."
+                ));
+
+        if (user.getResetExpiresAt() == null
+                || user.getResetExpiresAt().isBefore(Instant.now())) {
+
+            throw new BusinessException(
+                    HttpStatus.BAD_REQUEST,
+                    "RESET_TOKEN_EXPIRED",
+                    "Tautan pengaturan ulang kata sandi sudah kedaluwarsa. Silakan minta tautan baru."
+            );
+        }
+
+        user.completePasswordReset(
+                passwordEncoder.encode(request.newPassword())
+        );
+
+        userRepository.save(user);
+
+        return ResponseEntity.ok(Map.of(
+                "message",
+                "Kata sandi berhasil diperbarui. Silakan masuk menggunakan kata sandi baru Anda."
+        ));
+    }
 }

@@ -7,4 +7,5 @@ import java.util.UUID;
 public interface UserRepository extends JpaRepository<User, UUID> {
     Optional<User> findByEmailIgnoreCase(String email);
     Optional<User> findByVerificationTokenHash(String verificationTokenHash);
+    Optional<User> findByResetTokenHash(String resetTokenHash);
 }

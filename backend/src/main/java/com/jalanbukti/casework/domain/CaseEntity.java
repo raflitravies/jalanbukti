@@ -32,6 +32,12 @@ public class CaseEntity {
     @Column(nullable = false, columnDefinition = "TEXT")
     private String description;
 
+    @Column(name = "latitude")
+    private Double latitude;
+
+    @Column(name = "longitude")
+    private Double longitude;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 30)
     private CaseStatus status;
@@ -71,6 +77,20 @@ public class CaseEntity {
             UUID institutionId,
             String title,
             String description) {
+        this(id, caseNumber, projectId, workItemId, reporterId, institutionId, title, description, null, null);
+    }
+
+    public CaseEntity(
+            UUID id,
+            String caseNumber,
+            UUID projectId,
+            UUID workItemId,
+            UUID reporterId,
+            UUID institutionId,
+            String title,
+            String description,
+            Double latitude,
+            Double longitude) {
         this.id = id;
         this.caseNumber = caseNumber;
         this.projectId = projectId;
@@ -79,6 +99,8 @@ public class CaseEntity {
         this.institutionId = institutionId;
         this.title = title;
         this.description = description;
+        this.latitude = latitude;
+        this.longitude = longitude;
         this.status = CaseStatus.SCREENING;
         this.publicationStatus = PublicationStatus.PENDING;
         this.createdAt = Instant.now();
@@ -113,6 +135,8 @@ public class CaseEntity {
     public UUID getInstitutionId() { return institutionId; }
     public String getTitle() { return title; }
     public String getDescription() { return description; }
+    public Double getLatitude() { return latitude; }
+    public Double getLongitude() { return longitude; }
     public CaseStatus getStatus() { return status; }
     public PublicationStatus getPublicationStatus() { return publicationStatus; }
     public ClosureOutcome getOutcome() { return outcome; }

@@ -79,6 +79,8 @@ export interface CaseSummaryDto {
   createdAt: string;
   updatedAt: string;
   closedAt: string | null;
+  latitude: number | null;
+  longitude: number | null;
 }
 
 export interface InfoRequestDto {
@@ -187,6 +189,8 @@ export interface PublicCaseSummary {
   createdAt: string;
   closedAt: string | null;
   dataLabel: string;
+  latitude: number | null;
+  longitude: number | null;
 }
 
 export interface PublicTimelineEvent {

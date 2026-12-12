@@ -2,6 +2,8 @@ package com.jalanbukti.casework.api;
 
 import com.jalanbukti.casework.domain.*;
 import com.jalanbukti.evidence.domain.Evidence;
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -18,7 +20,9 @@ public final class CitizenCaseDtos {
             @NotNull UUID projectId,
             @NotNull UUID workItemId,
             @NotBlank @Size(max = 200) String title,
-            @NotBlank String description
+            @NotBlank String description,
+            @DecimalMin("-90.0") @DecimalMax("90.0") Double latitude,
+            @DecimalMin("-180.0") @DecimalMax("180.0") Double longitude
     ) {}
 
     public record AdditionalInfoRequest(
@@ -32,6 +36,8 @@ public final class CitizenCaseDtos {
             UUID workItemId,
             String title,
             String description,
+            Double latitude,
+            Double longitude,
             CaseStatus status,
             PublicationStatus publicationStatus,
             ClosureOutcome outcome,
@@ -48,6 +54,8 @@ public final class CitizenCaseDtos {
                     c.getWorkItemId(),
                     c.getTitle(),
                     c.getDescription(),
+                    c.getLatitude(),
+                    c.getLongitude(),
                     c.getStatus(),
                     c.getPublicationStatus(),
                     c.getOutcome(),

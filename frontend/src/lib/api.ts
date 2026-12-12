@@ -131,6 +131,16 @@ export const authApi = {
             method: "POST",
             json: { email },
         }),
+    forgotPassword: (email: string) =>
+        request<{ message: string }>("/auth/forgot-password", {
+            method: "POST",
+            json: { email },
+        }),
+    resetPassword: (token: string, newPassword: string) =>
+        request<{ message: string }>("/auth/reset-password", {
+            method: "POST",
+            json: { token, newPassword },
+        }),
 };
 
 // ---------------------------------------------------------------------------
@@ -160,6 +170,8 @@ export const citizenApi = {
         workItemId: string;
         title: string;
         description: string;
+        latitude?: number | null;
+        longitude?: number | null;
     }) => request<CaseSummaryDto>("/cases", { method: "POST", json: payload }),
 
     myCases: () => request<CaseSummaryDto[]>("/cases/my"),
