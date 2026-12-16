@@ -5,12 +5,13 @@ import { RoleGuard } from "@/components/role-guard";
 import { adminApi, ApiError, type AdminUserItem, type AuditLogItem } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { ErrorBanner, Icon, LoadingState } from "@/components/ui";
+import { roleLabel } from "@/components/badges";
 import { formatDate } from "@/lib/format";
 
 const ROLE_FILTERS = ["ALL", "CITIZEN", "REVIEWER", "INSTITUTION", "ADMIN"] as const;
 const STAFF_ROLES = [
     { value: "REVIEWER" as const, label: "Reviewer (Pemeriksa Independen)" },
-    { value: "INSTITUTION" as const, label: "Institution (Perwakilan Dinas)" },
+    { value: "INSTITUTION" as const, label: "Institusi (Perwakilan Dinas)" },
     { value: "ADMIN" as const, label: "Admin (Administrator Sistem)" },
 ];
 
@@ -92,7 +93,7 @@ function AdminControlCenter() {
             setShowCreateForm(false);
             setFeedback({
                 type: "ok",
-                text: `Akun ${created.role} (${created.email}) berhasil dibuat.`,
+                text: `Akun ${roleLabel(created.role)} (${created.email}) berhasil dibuat.`,
             });
             await loadData();
         } catch (err) {
@@ -188,21 +189,16 @@ function AdminControlCenter() {
     return (
         <div className="flex flex-col gap-6">
             {/* Hero Banner (Without Default Password Box) */}
-            <section className="relative overflow-hidden rounded-2xl bg-deep-navy text-dark-on-surface p-6 md:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-                <div
-                    className="pointer-events-none absolute -right-12 -top-12 w-72 h-72 rounded-full opacity-25 blur-3xl"
-                    style={{ background: "radial-gradient(circle, #2DD4BF 0%, transparent 70%)" }}
-                    aria-hidden="true"
-                />
+            <section className="flex flex-col gap-gutter-lg border-b border-light-outline-variant pb-gutter-lg lg:flex-row lg:items-end lg:justify-between">
                 <div className="relative z-10 flex flex-col gap-1.5 max-w-xl">
-          <span className="font-mono text-mono-sm text-teal-bright uppercase tracking-wider">
+          <span className="inline-flex w-fit items-center rounded-full bg-accent-soft px-3 py-1 font-label text-label-sm text-light-primary uppercase tracking-wider">
             Pusat Kendali Administrator
           </span>
-                    <h1 className="font-headline text-headline-lg md:text-display-lg text-white">
+                    <h1 className="font-headline text-headline-lg-mobile md:text-headline-lg text-light-primary">
                         Manajemen Pengguna & Audit Log
                     </h1>
-                    <p className="font-body text-body-md text-dark-on-surface-variant">
-                        Buat akun Reviewer, Institution, atau Admin, kelola status akses pengguna, dan pantau rekam jejak aktivitas sistem.
+                    <p className="font-body text-body-md text-light-on-surface-variant">
+                        Buat akun Reviewer, Institusi, atau Admin, kelola status akses pengguna, dan pantau rekam jejak aktivitas sistem.
                     </p>
                 </div>
 
@@ -210,7 +206,7 @@ function AdminControlCenter() {
                     <button
                         type="button"
                         onClick={() => setShowCreateForm((v) => !v)}
-                        className="inline-flex items-center gap-2 rounded-full bg-amber hover:brightness-105 text-on-amber px-5 py-3 font-label text-label-md shadow-sm transition-all cursor-pointer"
+                        className="inline-flex items-center gap-2 rounded-full bg-light-primary hover:bg-light-primary-container text-light-on-primary px-5 py-3 font-label text-label-md shadow-sm transition-all cursor-pointer"
                     >
                         <Icon name={showCreateForm ? "close" : "person_add"} className="text-body-md" />
                         <span>{showCreateForm ? "Tutup Form" : "Buat Akun"}</span>
@@ -219,7 +215,7 @@ function AdminControlCenter() {
                     <button
                         type="button"
                         onClick={loadData}
-                        className="inline-flex items-center gap-1.5 rounded-full bg-teal hover:bg-teal/90 text-white px-4 py-3 font-label text-label-md transition-colors cursor-pointer"
+                        className="inline-flex items-center gap-1.5 rounded-full border border-light-outline-variant bg-light-surface-container hover:bg-accent-soft text-light-primary px-5 py-3 font-label text-label-md transition-colors cursor-pointer"
                     >
                         <Icon name="refresh" className="text-body-md" />
                         <span>Segarkan</span>
@@ -231,7 +227,7 @@ function AdminControlCenter() {
             {showCreateForm && (
                 <form
                     onSubmit={handleCreateUser}
-                    className="rounded-2xl bg-light-surface-container border-2 border-teal p-5 md:p-6 flex flex-col gap-4 card-shadow-sm"
+                    className="rounded-lg bg-light-surface-container border-2 border-teal p-5 md:p-6 flex flex-col gap-4 card-shadow-sm"
                 >
                     <div className="flex items-center justify-between">
                         <div>
@@ -239,10 +235,10 @@ function AdminControlCenter() {
                                 Buat Akun Internal / Instansi
                             </h2>
                             <p className="font-body text-body-sm text-light-on-surface-variant">
-                                Khusus pembuatan akun peran Reviewer, Institution, atau Admin.
+                                Khusus pembuatan akun peran Reviewer, Institusi, atau Admin.
                             </p>
                         </div>
-                        <span className="w-10 h-10 rounded-xl bg-status-teal-bg text-status-teal-text flex items-center justify-center shrink-0">
+                        <span className="w-10 h-10 rounded-md bg-status-teal-bg text-status-teal-text flex items-center justify-center shrink-0">
               <Icon name="person_add" className="text-title-md" />
             </span>
                     </div>
@@ -255,7 +251,7 @@ function AdminControlCenter() {
                                 onChange={(e) =>
                                     setNewRole(e.target.value as "REVIEWER" | "INSTITUTION" | "ADMIN")
                                 }
-                                className="rounded-xl border border-soft-gray bg-light-surface px-3.5 py-2.5 font-body text-body-sm text-navy focus:border-teal focus:outline-none"
+                                className="rounded-md border border-light-outline-variant bg-light-surface-container-low px-3.5 py-2.5 font-body text-body-sm text-light-on-surface focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent"
                             >
                                 {STAFF_ROLES.map((r) => (
                                     <option key={r.value} value={r.value}>
@@ -274,7 +270,7 @@ function AdminControlCenter() {
                                 value={newName}
                                 onChange={(e) => setNewName(e.target.value)}
                                 placeholder="Contoh: Pemeriksa Wilayah II"
-                                className="rounded-xl border border-soft-gray bg-light-surface px-3.5 py-2.5 font-body text-body-sm text-navy focus:border-teal focus:outline-none"
+                                className="rounded-md border border-light-outline-variant bg-light-surface-container-low px-3.5 py-2.5 font-body text-body-sm text-light-on-surface focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent"
                             />
                         </label>
 
@@ -287,7 +283,7 @@ function AdminControlCenter() {
                                 value={newEmail}
                                 onChange={(e) => setNewEmail(e.target.value)}
                                 placeholder="nama@instansi.go.id"
-                                className="rounded-xl border border-soft-gray bg-light-surface px-3.5 py-2.5 font-body text-body-sm text-navy focus:border-teal focus:outline-none"
+                                className="rounded-md border border-light-outline-variant bg-light-surface-container-low px-3.5 py-2.5 font-body text-body-sm text-light-on-surface focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent"
                             />
                         </label>
 
@@ -301,7 +297,7 @@ function AdminControlCenter() {
                                 value={newPassword}
                                 onChange={(e) => setNewPassword(e.target.value)}
                                 placeholder="Minimal 8 karakter"
-                                className="rounded-xl border border-soft-gray bg-light-surface px-3.5 py-2.5 font-body text-body-sm text-navy focus:border-teal focus:outline-none"
+                                className="rounded-md border border-light-outline-variant bg-light-surface-container-low px-3.5 py-2.5 font-body text-body-sm text-light-on-surface focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent"
                             />
                         </label>
                     </div>
@@ -328,50 +324,50 @@ function AdminControlCenter() {
 
             {/* 4-Column KPI Bento Strip */}
             <section className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-                <div className="rounded-xl bg-light-surface-container border border-soft-gray p-4 flex items-center justify-between">
+                <div className="rounded-lg bg-light-surface-container border border-light-outline-variant shadow-card p-4 flex items-center justify-between">
                     <div>
                         <p className="font-label text-label-sm text-light-on-surface-variant">Total Pengguna</p>
                         <p className="font-headline text-headline-lg text-navy tabular-nums mt-0.5">
                             {stats.totalUsers}
                         </p>
                     </div>
-                    <span className="w-10 h-10 rounded-xl bg-status-blue-bg text-status-blue-text flex items-center justify-center">
+                    <span className="w-10 h-10 rounded-md bg-status-blue-bg text-status-blue-text flex items-center justify-center">
             <Icon name="group" className="text-title-md" />
           </span>
                 </div>
 
-                <div className="rounded-xl bg-light-surface-container border border-soft-gray p-4 flex items-center justify-between">
+                <div className="rounded-lg bg-light-surface-container border border-light-outline-variant shadow-card p-4 flex items-center justify-between">
                     <div>
                         <p className="font-label text-label-sm text-light-on-surface-variant">Akun Aktif</p>
                         <p className="font-headline text-headline-lg text-teal tabular-nums mt-0.5">
                             {stats.activeUsers}
                         </p>
                     </div>
-                    <span className="w-10 h-10 rounded-xl bg-status-teal-bg text-status-teal-text flex items-center justify-center">
+                    <span className="w-10 h-10 rounded-md bg-status-teal-bg text-status-teal-text flex items-center justify-center">
             <Icon name="verified_user" className="text-title-md" />
           </span>
                 </div>
 
-                <div className="rounded-xl bg-light-surface-container border border-soft-gray p-4 flex items-center justify-between">
+                <div className="rounded-lg bg-light-surface-container border border-light-outline-variant shadow-card p-4 flex items-center justify-between">
                     <div>
                         <p className="font-label text-label-sm text-light-on-surface-variant">Dibekukan (Freeze)</p>
                         <p className="font-headline text-headline-lg text-status-amber-text tabular-nums mt-0.5">
                             {stats.frozenUsers}
                         </p>
                     </div>
-                    <span className="w-10 h-10 rounded-xl bg-status-amber-bg text-status-amber-text flex items-center justify-center">
+                    <span className="w-10 h-10 rounded-md bg-status-amber-bg text-status-amber-text flex items-center justify-center">
             <Icon name="ac_unit" className="text-title-md" />
           </span>
                 </div>
 
-                <div className="rounded-xl bg-light-surface-container border border-soft-gray p-4 flex items-center justify-between">
+                <div className="rounded-lg bg-light-surface-container border border-light-outline-variant shadow-card p-4 flex items-center justify-between">
                     <div>
                         <p className="font-label text-label-sm text-light-on-surface-variant">Catatan Audit</p>
                         <p className="font-headline text-headline-lg text-status-purple-text tabular-nums mt-0.5">
                             {stats.totalLogs}
                         </p>
                     </div>
-                    <span className="w-10 h-10 rounded-xl bg-status-purple-bg text-status-purple-text flex items-center justify-center">
+                    <span className="w-10 h-10 rounded-md bg-status-purple-bg text-status-purple-text flex items-center justify-center">
             <Icon name="history" className="text-title-md" />
           </span>
                 </div>
@@ -381,7 +377,7 @@ function AdminControlCenter() {
 
             {feedback && (
                 <div
-                    className={`rounded-xl px-4 py-3 flex items-center justify-between gap-3 border ${
+                    className={`rounded-lg px-4 py-3 flex items-center justify-between gap-3 border ${
                         feedback.type === "ok"
                             ? "bg-status-teal-bg border-teal/30 text-status-teal-text"
                             : "bg-status-red-bg border-brand-red/30 text-brand-red"
@@ -408,7 +404,7 @@ function AdminControlCenter() {
 
             {/* SECTION 1: User Management Bento Grid */}
             {users && (
-                <section className="rounded-2xl bg-light-surface-container border border-soft-gray p-5 md:p-6 flex flex-col gap-5">
+                <section className="rounded-lg bg-light-surface-container border border-light-outline-variant shadow-card p-5 md:p-6 flex flex-col gap-5">
                     <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                         <div>
                             <h2 className="font-headline text-headline-sm text-navy">Manajemen Akun Pengguna</h2>
@@ -441,11 +437,11 @@ function AdminControlCenter() {
                                 onClick={() => setRoleFilter(r)}
                                 className={`shrink-0 rounded-full px-3.5 py-1.5 font-label text-label-sm transition-colors cursor-pointer ${
                                     roleFilter === r
-                                        ? "bg-deep-navy text-white"
+                                        ? "bg-light-primary text-light-on-primary"
                                         : "bg-light-surface border border-soft-gray text-light-on-surface-variant hover:border-teal hover:text-navy"
                                 }`}
                             >
-                                {r === "ALL" ? "Semua Peran" : r}
+                                {r === "ALL" ? "Semua Peran" : roleLabel(r)}
                             </button>
                         ))}
                     </div>
@@ -461,10 +457,10 @@ function AdminControlCenter() {
                             return (
                                 <div
                                     key={u.id}
-                                    className={`rounded-xl border p-4 flex flex-col justify-between gap-4 transition-all ${
+                                    className={`rounded-lg border p-4 flex flex-col justify-between gap-4 transition-all ${
                                         u.active
-                                            ? "bg-light-surface/60 border-soft-gray"
-                                            : "bg-status-amber-bg/35 border-amber/50"
+                                            ? "bg-light-surface-container-low border-light-outline-variant"
+                                            : "bg-status-amber-bg/40 border-status-amber-text/30"
                                     }`}
                                 >
                                     <div className="flex flex-col gap-2.5">
@@ -474,7 +470,7 @@ function AdminControlCenter() {
                               u.role
                           )}`}
                       >
-                        {u.role}
+                        {roleLabel(u.role)}
                       </span>
 
                                             <span
@@ -488,7 +484,7 @@ function AdminControlCenter() {
                             name={u.active ? "check_circle" : "ac_unit"}
                             className="text-[13px]"
                         />
-                                                {u.active ? "Aktif" : "Frozen"}
+                                                {u.active ? "Aktif" : "Dibekukan"}
                       </span>
                                         </div>
 
@@ -552,7 +548,7 @@ function AdminControlCenter() {
                                                     onClick={() => handleToggleFreeze(u)}
                                                     className={`inline-flex items-center gap-1 rounded-full px-3 py-1.5 font-label text-label-sm transition-colors cursor-pointer disabled:opacity-50 ${
                                                         u.active
-                                                            ? "bg-status-amber-bg hover:bg-amber text-status-amber-text hover:text-on-amber"
+                                                            ? "bg-status-amber-bg hover:bg-status-amber-text text-status-amber-text hover:text-white"
                                                             : "bg-status-teal-bg hover:bg-teal text-status-teal-text hover:text-white"
                                                     }`}
                                                 >
@@ -560,7 +556,7 @@ function AdminControlCenter() {
                                                         name={u.active ? "ac_unit" : "lock_open"}
                                                         className="text-[15px]"
                                                     />
-                                                    <span>{u.active ? "Freeze" : "Aktifkan"}</span>
+                                                    <span>{u.active ? "Bekukan" : "Aktifkan"}</span>
                                                 </button>
 
                                                 <button
@@ -584,7 +580,7 @@ function AdminControlCenter() {
 
             {/* SECTION 2: Full User Activity Audit Log */}
             {logs && (
-                <section className="rounded-2xl bg-light-surface-container border border-soft-gray p-5 md:p-6 flex flex-col gap-5">
+                <section className="rounded-lg bg-light-surface-container border border-light-outline-variant shadow-card p-5 md:p-6 flex flex-col gap-5">
                     <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                         <div>
                             <h2 className="font-headline text-headline-sm text-navy">
@@ -633,7 +629,7 @@ function AdminControlCenter() {
                             filteredLogs.map((log) => (
                                 <div
                                     key={log.id}
-                                    className="rounded-xl border border-soft-gray bg-light-surface/50 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                                    className="rounded-lg border border-soft-gray bg-light-surface/50 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                                 >
                                     <div className="flex flex-col gap-1 min-w-0">
                                         <div className="flex flex-wrap items-center gap-2">
@@ -642,7 +638,7 @@ function AdminControlCenter() {
                               log.actorRole
                           )}`}
                       >
-                        {log.actorRole}
+                        {roleLabel(log.actorRole)}
                       </span>
                                             <span className="font-title text-title-sm text-navy">
                         {log.actorName}

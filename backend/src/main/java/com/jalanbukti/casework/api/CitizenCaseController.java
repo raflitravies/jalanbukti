@@ -8,6 +8,7 @@ import com.jalanbukti.identity.domain.Role;
 import com.jalanbukti.identity.domain.User;
 import com.jalanbukti.identity.domain.UserRepository;
 import com.jalanbukti.identity.infrastructure.AuthenticatedUser;
+import com.jalanbukti.notification.application.NotificationService;
 import com.jalanbukti.project.domain.ProjectRepository;
 import com.jalanbukti.project.domain.WorkItem;
 import com.jalanbukti.project.domain.WorkItemRepository;
@@ -33,6 +34,7 @@ public class CitizenCaseController {
     private final ProjectRepository projectRepository;
     private final WorkItemRepository workItemRepository;
     private final UserRepository userRepository;
+    private final NotificationService notificationService;
 
     public CitizenCaseController(
             CaseRepository caseRepository,
@@ -41,7 +43,8 @@ public class CitizenCaseController {
             EvidenceRepository evidenceRepository,
             ProjectRepository projectRepository,
             WorkItemRepository workItemRepository,
-            UserRepository userRepository) {
+            UserRepository userRepository,
+            NotificationService notificationService) {
         this.caseRepository = caseRepository;
         this.eventRepository = eventRepository;
         this.infoRequestRepository = infoRequestRepository;
@@ -49,6 +52,7 @@ public class CitizenCaseController {
         this.projectRepository = projectRepository;
         this.workItemRepository = workItemRepository;
         this.userRepository = userRepository;
+        this.notificationService = notificationService;
     }
 
     @PostMapping
@@ -86,6 +90,20 @@ public class CitizenCaseController {
                         "Akun institusi belum tersedia."
                 ));
 
+        Double latitude = req.latitude();
+        Double longitude = req.longitude();
+        if ((latitude == null) != (longitude == null)) {
+            throw new BusinessException(
+                    HttpStatus.UNPROCESSABLE_ENTITY,
+                    "INVALID_LOCATION",
+                    "Koordinat lokasi harus berisi lintang dan bujur sekaligus."
+            );
+        }
+        String locationText = req.locationText() == null ? null : req.locationText().trim();
+        if (locationText != null && locationText.isEmpty()) {
+            locationText = null;
+        }
+
         long nextSeq = caseRepository.count() + 1;
         String caseNumber = String.format("JB-%03d", nextSeq);
 
@@ -97,11 +115,10 @@ public class CitizenCaseController {
                 principal.id(),
                 institutionId,
                 req.title().trim(),
-                req.description().trim(),
-                req.latitude(),
-                req.longitude()
+                req.description().trim()
         );
 
+        entity.setLocation(latitude, longitude, locationText);
         caseRepository.save(entity);
 
         eventRepository.save(new CaseEvent(
@@ -113,6 +130,8 @@ public class CitizenCaseController {
                 CaseStatus.SCREENING,
                 Visibility.PUBLIC
         ));
+
+        notificationService.onCaseEvent("CASE_SUBMITTED", entity);
 
         return CaseSummaryDto.from(entity);
     }
@@ -229,6 +248,8 @@ public class CitizenCaseController {
                 CaseStatus.SCREENING,
                 Visibility.PRIVATE
         ));
+
+        notificationService.onCaseEvent("ADDITIONAL_INFO_SUBMITTED", c);
 
         return CaseSummaryDto.from(c);
     }

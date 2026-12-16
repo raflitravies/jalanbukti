@@ -81,6 +81,8 @@ export interface CaseSummaryDto {
   closedAt: string | null;
   latitude: number | null;
   longitude: number | null;
+  locationText: string | null;
+  forwarded: boolean;
 }
 
 export interface InfoRequestDto {
@@ -172,7 +174,6 @@ export interface FullCaseWorkspaceResponse {
   reviews: Review[];
   resolutions: Resolution[];
   events: CaseEvent[];
-  reporterEmail: string | null;
 }
 
 export interface PublicCaseSummary {
@@ -184,13 +185,14 @@ export interface PublicCaseSummary {
   workItemName: string;
   title: string;
   description: string;
-  status: string;
-  outcome: string | null;
+  status: CaseStatus;
+  outcome: ClosureOutcome | null;
   createdAt: string;
   closedAt: string | null;
   dataLabel: string;
   latitude: number | null;
   longitude: number | null;
+  locationText: string | null;
 }
 
 export interface PublicTimelineEvent {
@@ -245,4 +247,45 @@ export interface ApiErrorResponse {
   code: string;
   message: string;
   path: string;
+}
+export interface PublicProjectStat {
+  projectId: string;
+  projectCode: string;
+  name: string;
+  location: string;
+  totalCases: number;
+  closedCases: number;
+}
+
+export interface PublicMapPoint {
+  id: string;
+  caseNumber: string;
+  title: string;
+  status: string;
+  latitude: number;
+  longitude: number;
+  locationText: string | null;
+  projectId: string;
+}
+
+export interface PublicStatsResponse {
+  totalCases: number;
+  screenedCases: number;
+  closedCases: number;
+  publishedCases: number;
+  projectCount: number;
+  byStatus: Record<string, number>;
+  projects: PublicProjectStat[];
+  points: PublicMapPoint[];
+}
+
+export interface NotificationDto {
+  id: string;
+  type: string;
+  title: string;
+  message: string;
+  link: string | null;
+  caseId: string | null;
+  read: boolean;
+  createdAt: string;
 }

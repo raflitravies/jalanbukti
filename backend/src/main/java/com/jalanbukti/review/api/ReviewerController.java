@@ -5,12 +5,9 @@ import com.jalanbukti.casework.api.CitizenCaseDtos.InfoRequestDto;
 import com.jalanbukti.casework.domain.*;
 import com.jalanbukti.evidence.domain.Evidence;
 import com.jalanbukti.evidence.domain.EvidenceRepository;
-import com.jalanbukti.identity.domain.User;
-import com.jalanbukti.identity.domain.UserRepository;
 import com.jalanbukti.identity.infrastructure.AuthenticatedUser;
-import com.jalanbukti.resolution.domain.InstitutionResponse;
+import com.jalanbukti.notification.application.NotificationService;
 import com.jalanbukti.resolution.domain.InstitutionResponseRepository;
-import com.jalanbukti.resolution.domain.Resolution;
 import com.jalanbukti.resolution.domain.ResolutionRepository;
 import com.jalanbukti.review.api.ReviewerDtos.*;
 import com.jalanbukti.review.domain.*;
@@ -20,6 +17,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
+import com.jalanbukti.resolution.domain.InstitutionResponse;
+import com.jalanbukti.resolution.domain.Resolution;
 
 import java.util.List;
 import java.util.UUID;
@@ -29,6 +28,7 @@ import java.util.UUID;
 public class ReviewerController {
 
     private final CaseRepository caseRepository;
+    private final NotificationService notificationService;
     private final CaseEventRepository eventRepository;
     private final InformationRequestRepository infoRequestRepository;
     private final EvidenceRepository evidenceRepository;
@@ -36,7 +36,6 @@ public class ReviewerController {
     private final ReviewRepository reviewRepository;
     private final ResolutionRepository resolutionRepository;
     private final PublicationDecisionRepository pubDecisionRepository;
-    private final UserRepository userRepository;
 
     public ReviewerController(
             CaseRepository caseRepository,
@@ -47,7 +46,8 @@ public class ReviewerController {
             ReviewRepository reviewRepository,
             ResolutionRepository resolutionRepository,
             PublicationDecisionRepository pubDecisionRepository,
-            UserRepository userRepository) {
+            NotificationService notificationService) {
+        this.notificationService = notificationService;
         this.caseRepository = caseRepository;
         this.eventRepository = eventRepository;
         this.infoRequestRepository = infoRequestRepository;
@@ -56,7 +56,6 @@ public class ReviewerController {
         this.reviewRepository = reviewRepository;
         this.resolutionRepository = resolutionRepository;
         this.pubDecisionRepository = pubDecisionRepository;
-        this.userRepository = userRepository;
     }
 
     @GetMapping("/cases")
@@ -75,13 +74,8 @@ public class ReviewerController {
                 .map(ir -> new InformationRequestView(InfoRequestDto.from(ir)))
                 .toList();
 
-        String reporterEmail = userRepository.findById(c.getReporterId())
-                .map(User::getEmail)
-                .orElse(null);
-
         return new FullCaseWorkspaceResponse(
                 CaseSummaryDto.from(c),
-                reporterEmail,
                 evidenceRepository.findAllByCaseIdOrderBySubmittedAtAsc(id),
                 infoReqs,
                 institutionResponseRepository.findAllByCaseIdOrderBySubmittedAtAsc(id),
@@ -127,6 +121,8 @@ public class ReviewerController {
                 Visibility.PUBLIC
         ));
 
+        notificationService.onCaseEvent("CASE_SCREENED", c);
+
         return CaseSummaryDto.from(c);
     }
 
@@ -161,6 +157,8 @@ public class ReviewerController {
                 CaseStatus.NEEDS_INFO,
                 Visibility.PUBLIC
         ));
+
+        notificationService.onCaseEvent("INFORMATION_REQUESTED", c);
 
         return CaseSummaryDto.from(c);
     }
@@ -198,6 +196,8 @@ public class ReviewerController {
                 CaseStatus.WAITING_INSTITUTION,
                 Visibility.PUBLIC
         ));
+
+        notificationService.onCaseEvent("CASE_FORWARDED", c);
 
         return CaseSummaryDto.from(c);
     }
@@ -269,6 +269,8 @@ public class ReviewerController {
                 CaseStatus.CORRECTION,
                 Visibility.PUBLIC
         ));
+
+        notificationService.onCaseEvent("CORRECTION_REQUESTED", c);
 
         return CaseSummaryDto.from(c);
     }
@@ -417,11 +419,13 @@ public class ReviewerController {
                 c.getId(),
                 reviewer.id(),
                 "CASE_CLOSED",
-                "Kasus ditutup dengan hasil: " + req.outcome().name() + ".",
+                "Kasus ditutup dengan hasil: " + req.outcome().label() + ".",
                 prev,
                 CaseStatus.CLOSED,
                 Visibility.PUBLIC
         ));
+
+        notificationService.onCaseEvent("CASE_CLOSED", c);
 
         return CaseSummaryDto.from(c);
     }

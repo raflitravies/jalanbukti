@@ -7,6 +7,7 @@ import { authApi, ApiError } from "@/lib/api";
 import { useAuth, roleHome } from "@/lib/auth-context";
 import { AppShell } from "@/components/app-shell";
 import { Icon, LoadingState } from "@/components/ui";
+import { roleLabel } from "@/components/badges";
 
 export default function AccountPage() {
     const { user, loading, logout, refresh } = useAuth();
@@ -105,52 +106,46 @@ export default function AccountPage() {
         <AppShell>
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
                 {/* Left Identity Card (5 Cols) */}
-                <section className="lg:col-span-5 relative overflow-hidden rounded-2xl bg-deep-navy text-dark-on-surface p-6 md:p-8 flex flex-col gap-6">
-                    <div
-                        className="pointer-events-none absolute -right-12 -bottom-12 w-60 h-60 rounded-full opacity-25 blur-3xl"
-                        style={{ background: "radial-gradient(circle, #2DD4BF 0%, transparent 70%)" }}
-                        aria-hidden="true"
-                    />
-
-                    <div className="relative z-10 flex items-center gap-4">
-                        <div className="w-16 h-16 rounded-2xl bg-teal text-white flex items-center justify-center font-headline text-display-lg-mobile shadow-md shrink-0">
+                <section className="lg:col-span-5 flex flex-col gap-gutter-lg rounded-lg border border-light-outline-variant bg-light-surface-container p-gutter-xl shadow-sm">
+                    <div className="flex items-start gap-gutter-md">
+                        <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg bg-light-primary text-light-on-primary font-headline text-headline-md">
                             {user.name.slice(0, 1).toUpperCase()}
                         </div>
-                        <div className="min-w-0">
-              <span className="inline-flex items-center rounded-full bg-teal/20 border border-teal-bright/30 text-teal-bright px-3 py-0.5 font-mono text-mono-sm">
-                {user.role}
-              </span>
-                            <h1 className="font-headline text-headline-md text-white truncate mt-1.5">
+                        <div className="min-w-0 flex flex-col gap-gutter-xs">
+                            <span className="inline-flex w-fit items-center rounded-full bg-accent-soft px-3 py-0.5 font-mono text-mono-sm text-light-primary">
+                                {roleLabel(user.role)}
+                            </span>
+                            <h1 className="font-headline text-headline-md text-light-primary truncate">
                                 {user.name}
                             </h1>
-                            <p className="font-mono text-mono-sm text-dark-on-surface-variant truncate">
+                            <p className="font-mono text-mono-sm text-light-on-surface-variant truncate">
                                 {user.email}
                             </p>
                         </div>
                     </div>
 
-                    <div className="relative z-10 pt-4 border-t border-dark-outline flex items-center justify-between text-body-sm">
-                        <span className="text-dark-on-surface-variant">Status Akun</span>
-                        <span className="inline-flex items-center gap-1.5 font-label text-label-sm text-teal-bright">
-              <span className="w-2 h-2 rounded-full bg-teal-bright" />
-              Aktif
-            </span>
+                    <div className="flex items-center justify-between border-t border-light-outline-variant pt-gutter-md">
+                        <span className="font-body text-body-sm text-light-on-surface-variant">Status Akun</span>
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-success-container px-3 py-1 font-label text-label-sm text-on-success-container">
+                            <span className="h-2 w-2 rounded-full bg-success" />
+                            Aktif
+                        </span>
                     </div>
 
-                    <div className="relative z-10 flex flex-wrap gap-2.5 pt-1">
+                    <div className="flex flex-wrap gap-gutter-sm">
                         <Link
                             href={roleHome(user.role)}
-                            className="flex-1 inline-flex items-center justify-center gap-2 rounded-full bg-teal hover:bg-teal/90 text-white px-4 py-2.5 font-label text-label-md transition-colors"
+                            className="flex-1 inline-flex items-center justify-center gap-2 rounded-full bg-light-primary px-5 py-2.5 font-label text-label-lg text-light-on-primary shadow-sm transition-colors hover:bg-light-primary-container"
                         >
-                            <Icon name="space_dashboard" className="text-body-md" />
+                            <Icon name="space_dashboard" className="text-title-md" />
                             Ke Ruang Kerja
                         </Link>
                         <button
                             type="button"
                             onClick={handleLogout}
-                            className="inline-flex items-center justify-center gap-2 rounded-full border border-dark-outline hover:border-brand-red/60 hover:bg-brand-red/15 text-dark-on-surface-variant hover:text-white px-4 py-2.5 font-label text-label-md transition-colors cursor-pointer"
+                            className="inline-flex items-center justify-center gap-2 rounded-full border border-light-outline-variant bg-light-surface-container px-5 py-2.5 font-label text-label-lg text-light-primary transition-colors hover:bg-status-red-bg hover:text-brand-red cursor-pointer"
                         >
-                            <Icon name="logout" className="text-body-md" />
+                            <Icon name="logout" className="text-title-md" />
                             Keluar
                         </button>
                     </div>
@@ -170,7 +165,7 @@ export default function AccountPage() {
                     {/* Edit Profile Card */}
                     <form
                         onSubmit={handleSaveProfile}
-                        className="rounded-2xl bg-light-surface-container border border-soft-gray p-6 flex flex-col gap-4"
+                        className="rounded-xl bg-light-surface-container border border-soft-gray p-6 flex flex-col gap-4"
                     >
                         <div className="flex items-center justify-between">
                             <div>
@@ -236,7 +231,7 @@ export default function AccountPage() {
                     {/* Reset / Change Password Card */}
                     <form
                         onSubmit={handleChangePassword}
-                        className="rounded-2xl bg-light-surface-container border border-soft-gray p-6 flex flex-col gap-4"
+                        className="rounded-xl bg-light-surface-container border border-soft-gray p-6 flex flex-col gap-4"
                     >
                         <div className="flex items-center justify-between">
                             <div>
@@ -313,7 +308,7 @@ export default function AccountPage() {
                             <button
                                 type="submit"
                                 disabled={isDemo || savingPwd || !currentPassword || !newPassword || !confirmPassword}
-                                className="inline-flex items-center gap-2 rounded-full bg-deep-navy hover:bg-navy disabled:opacity-50 text-white px-5 py-2.5 font-label text-label-md transition-all cursor-pointer disabled:cursor-not-allowed"
+                                className="inline-flex items-center gap-2 rounded-full bg-light-primary hover:bg-light-primary-container disabled:opacity-50 text-light-on-primary px-5 py-2.5 font-label text-label-md transition-all cursor-pointer disabled:cursor-not-allowed"
                             >
                                 <Icon name="lock_reset" className="text-body-md" />
                                 {savingPwd ? "Memperbarui..." : "Perbarui Kata Sandi"}

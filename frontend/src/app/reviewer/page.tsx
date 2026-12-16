@@ -9,12 +9,16 @@ import { EmptyState, ErrorBanner, Icon, LoadingState } from "@/components/ui";
 import { CaseStatusBadge } from "@/components/badges";
 import { formatDate } from "@/lib/format";
 
+// IN_REVIEW dipecah jadi dua filter yang cocok persis dengan label spesifik yang
+// ditampilkan di badge kartu kasus (lihat CaseStatusBadge di components/badges.tsx),
+// supaya nama filter dan status yang muncul di kartu tidak berbeda.
 const FILTERS = [
     { key: "ALL", label: "Semua" },
     { key: "SCREENING", label: "Screening" },
     { key: "NEEDS_INFO", label: "Perlu Informasi" },
     { key: "WAITING_INSTITUTION", label: "Menunggu Institusi" },
-    { key: "IN_REVIEW", label: "Dalam Peninjauan" },
+    { key: "IN_REVIEW_DIRECT", label: "Diperiksa Reviewer" },
+    { key: "IN_REVIEW_FORWARDED", label: "Menilai Tanggapan Dinas" },
     { key: "CORRECTION", label: "Tindakan Korektif" },
     { key: "CLOSED", label: "Ditutup" },
 ] as const;
@@ -45,7 +49,11 @@ function ReviewerWorkspace() {
     const filtered = useMemo(() => {
         if (!cases) return [];
         return cases.filter((c) => {
-            const matchStatus = filter === "ALL" || c.status === filter;
+            const matchStatus =
+                filter === "ALL" ||
+                (filter === "IN_REVIEW_DIRECT" && c.status === "IN_REVIEW" && !c.forwarded) ||
+                (filter === "IN_REVIEW_FORWARDED" && c.status === "IN_REVIEW" && c.forwarded) ||
+                c.status === filter;
             const q = query.trim().toLowerCase();
             const matchQuery =
                 !q ||
@@ -59,18 +67,13 @@ function ReviewerWorkspace() {
     return (
         <div className="flex flex-col gap-6">
             {/* Editorial Dark Hero Banner */}
-            <section className="relative overflow-hidden rounded-2xl bg-deep-navy text-dark-on-surface p-6 md:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-                <div
-                    className="pointer-events-none absolute -right-12 -top-12 w-72 h-72 rounded-full opacity-25 blur-3xl"
-                    style={{ background: "radial-gradient(circle, #2DD4BF 0%, transparent 70%)" }}
-                    aria-hidden="true"
-                />
+            <section className="flex flex-col gap-gutter-lg border-b border-light-outline-variant pb-gutter-lg lg:flex-row lg:items-end lg:justify-between">
                 <div className="relative z-10 flex flex-col gap-1.5 max-w-xl">
 
-                    <h1 className="font-headline text-headline-lg md:text-display-lg text-white">
+                    <h1 className="font-headline text-headline-lg-mobile md:text-headline-lg text-light-primary">
                         Antrian Peninjauan & Moderasi
                     </h1>
-                    <p className="font-body text-body-md text-dark-on-surface-variant">
+                    <p className="font-body text-body-md text-light-on-surface-variant">
                         Verifikasi kelengkapan laporan warga, kelola kelayakan publikasi, dan awasi tindak lanjut institusi.
                     </p>
                 </div>
@@ -79,64 +82,64 @@ function ReviewerWorkspace() {
                 <div className="relative z-10 w-full lg:w-80">
                     <Icon
                         name="search"
-                        className="absolute left-3.5 top-1/2 -translate-y-1/2 text-dark-on-surface-variant text-title-md"
+                        className="absolute left-4 top-1/2 -translate-y-1/2 text-accent text-title-md"
                     />
                     <input
                         type="search"
                         value={query}
                         onChange={(e) => setQuery(e.target.value)}
                         placeholder="Cari kode kasus atau judul..."
-                        className="w-full rounded-full bg-navy/90 border border-dark-outline focus:border-teal-bright pl-10 pr-4 py-2.5 font-body text-body-sm text-white placeholder:text-dark-on-surface-variant focus:outline-none transition-colors"
+                        className="w-full rounded-full border border-light-outline-variant bg-light-surface-container py-2.5 pl-11 pr-4 font-body text-body-md text-light-on-surface shadow-sm placeholder:text-light-on-surface-variant focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent"
                     />
                 </div>
             </section>
 
             {/* 4-Column KPI Bento Strip */}
             <section className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-                <div className="rounded-xl bg-light-surface-container border border-soft-gray p-4 flex items-center justify-between">
+                <div className="rounded-lg bg-light-surface-container border border-light-outline-variant shadow-card p-4 flex items-center justify-between">
                     <div>
                         <p className="font-label text-label-sm text-light-on-surface-variant">Total Kasus</p>
                         <p className="font-headline text-headline-lg text-navy tabular-nums mt-0.5">
                             {stats.total}
                         </p>
                     </div>
-                    <span className="w-10 h-10 rounded-xl bg-status-blue-bg text-status-blue-text flex items-center justify-center">
+                    <span className="w-10 h-10 rounded-md bg-status-blue-bg text-status-blue-text flex items-center justify-center">
             <Icon name="folder_managed" className="text-title-md" />
           </span>
                 </div>
 
-                <div className="rounded-xl bg-light-surface-container border border-soft-gray p-4 flex items-center justify-between">
+                <div className="rounded-lg bg-light-surface-container border border-light-outline-variant shadow-card p-4 flex items-center justify-between">
                     <div>
                         <p className="font-label text-label-sm text-light-on-surface-variant">Perlu Screening</p>
                         <p className="font-headline text-headline-lg text-teal tabular-nums mt-0.5">
                             {stats.screening}
                         </p>
                     </div>
-                    <span className="w-10 h-10 rounded-xl bg-status-teal-bg text-status-teal-text flex items-center justify-center">
+                    <span className="w-10 h-10 rounded-md bg-status-teal-bg text-status-teal-text flex items-center justify-center">
             <Icon name="rule" className="text-title-md" />
           </span>
                 </div>
 
-                <div className="rounded-xl bg-light-surface-container border border-soft-gray p-4 flex items-center justify-between">
+                <div className="rounded-lg bg-light-surface-container border border-light-outline-variant shadow-card p-4 flex items-center justify-between">
                     <div>
                         <p className="font-label text-label-sm text-light-on-surface-variant">Evaluasi & Koreksi</p>
                         <p className="font-headline text-headline-lg text-status-purple-text tabular-nums mt-0.5">
                             {stats.inReview}
                         </p>
                     </div>
-                    <span className="w-10 h-10 rounded-xl bg-status-purple-bg text-status-purple-text flex items-center justify-center">
+                    <span className="w-10 h-10 rounded-md bg-status-purple-bg text-status-purple-text flex items-center justify-center">
             <Icon name="rate_review" className="text-title-md" />
           </span>
                 </div>
 
-                <div className="rounded-xl bg-light-surface-container border border-soft-gray p-4 flex items-center justify-between">
+                <div className="rounded-lg bg-light-surface-container border border-light-outline-variant shadow-card p-4 flex items-center justify-between">
                     <div>
                         <p className="font-label text-label-sm text-light-on-surface-variant">Menunggu Publikasi</p>
                         <p className="font-headline text-headline-lg text-status-amber-text tabular-nums mt-0.5">
                             {stats.pendingPub}
                         </p>
                     </div>
-                    <span className="w-10 h-10 rounded-xl bg-status-amber-bg text-status-amber-text flex items-center justify-center">
+                    <span className="w-10 h-10 rounded-md bg-status-amber-bg text-status-amber-text flex items-center justify-center">
             <Icon name="visibility_off" className="text-title-md" />
           </span>
                 </div>
@@ -153,7 +156,7 @@ function ReviewerWorkspace() {
                             onClick={() => setFilter(f.key)}
                             className={`shrink-0 rounded-full px-4 py-2 font-label text-label-md transition-all cursor-pointer ${
                                 active
-                                    ? "bg-deep-navy text-white shadow-sm"
+                                    ? "bg-light-primary text-light-on-primary shadow-sm"
                                     : "bg-light-surface-container border border-soft-gray text-light-on-surface-variant hover:border-teal hover:text-navy"
                             }`}
                         >
@@ -183,7 +186,7 @@ function ReviewerWorkspace() {
                             <Link
                                 key={c.id}
                                 href={`/reviewer/cases/${c.id}`}
-                                className="group rounded-2xl bg-light-surface-container border border-soft-gray hover:border-teal p-5 flex flex-col justify-between gap-4 transition-all hover:-translate-y-0.5 card-shadow-sm"
+                                className="group rounded-lg bg-light-surface-container border border-light-outline-variant shadow-card card-lift p-5 flex flex-col justify-between gap-4"
                             >
                                 <div className="flex flex-col gap-3">
                                     {/* Top Row: Case Code + Status */}
@@ -191,7 +194,7 @@ function ReviewerWorkspace() {
                     <span className="font-mono text-mono-sm font-semibold text-teal bg-status-teal-bg px-2.5 py-0.5 rounded-md tabular-nums">
                       {c.caseNumber}
                     </span>
-                                        <CaseStatusBadge status={c.status} />
+                                        <CaseStatusBadge status={c.status} forwarded={c.forwarded} />
                                     </div>
 
                                     {/* Title & Excerpt */}

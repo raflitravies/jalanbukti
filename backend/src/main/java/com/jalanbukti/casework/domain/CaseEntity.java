@@ -32,12 +32,6 @@ public class CaseEntity {
     @Column(nullable = false, columnDefinition = "TEXT")
     private String description;
 
-    @Column(name = "latitude")
-    private Double latitude;
-
-    @Column(name = "longitude")
-    private Double longitude;
-
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 30)
     private CaseStatus status;
@@ -52,6 +46,15 @@ public class CaseEntity {
 
     @Column(name = "closure_reason", columnDefinition = "TEXT")
     private String closureReason;
+
+    @Column(name = "latitude")
+    private Double latitude;
+
+    @Column(name = "longitude")
+    private Double longitude;
+
+    @Column(name = "location_text", length = 255)
+    private String locationText;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
@@ -77,20 +80,6 @@ public class CaseEntity {
             UUID institutionId,
             String title,
             String description) {
-        this(id, caseNumber, projectId, workItemId, reporterId, institutionId, title, description, null, null);
-    }
-
-    public CaseEntity(
-            UUID id,
-            String caseNumber,
-            UUID projectId,
-            UUID workItemId,
-            UUID reporterId,
-            UUID institutionId,
-            String title,
-            String description,
-            Double latitude,
-            Double longitude) {
         this.id = id;
         this.caseNumber = caseNumber;
         this.projectId = projectId;
@@ -99,8 +88,6 @@ public class CaseEntity {
         this.institutionId = institutionId;
         this.title = title;
         this.description = description;
-        this.latitude = latitude;
-        this.longitude = longitude;
         this.status = CaseStatus.SCREENING;
         this.publicationStatus = PublicationStatus.PENDING;
         this.createdAt = Instant.now();
@@ -122,6 +109,12 @@ public class CaseEntity {
         this.updatedAt = Instant.now();
     }
 
+    public void setLocation(Double latitude, Double longitude, String locationText) {
+        this.latitude = latitude;
+        this.longitude = longitude;
+        this.locationText = locationText;
+    }
+
     public void setPublicationStatus(PublicationStatus publicationStatus) {
         this.publicationStatus = publicationStatus;
         this.updatedAt = Instant.now();
@@ -135,12 +128,13 @@ public class CaseEntity {
     public UUID getInstitutionId() { return institutionId; }
     public String getTitle() { return title; }
     public String getDescription() { return description; }
-    public Double getLatitude() { return latitude; }
-    public Double getLongitude() { return longitude; }
     public CaseStatus getStatus() { return status; }
     public PublicationStatus getPublicationStatus() { return publicationStatus; }
     public ClosureOutcome getOutcome() { return outcome; }
     public String getClosureReason() { return closureReason; }
+    public Double getLatitude() { return latitude; }
+    public Double getLongitude() { return longitude; }
+    public String getLocationText() { return locationText; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
     public Instant getClosedAt() { return closedAt; }

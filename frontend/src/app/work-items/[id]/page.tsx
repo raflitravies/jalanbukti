@@ -4,12 +4,14 @@ import { useEffect, useState } from "react";
 import { use } from "react";
 import Link from "next/link";
 import { publicApi } from "@/lib/api";
+import { useAuth } from "@/lib/auth-context";
 import type { WorkItemDetailResponse } from "@/types/api";
-import { PublicNav } from "@/components/public-nav";
+import { PageFrame } from "@/components/page-frame";
 import { Card, ErrorBanner, Icon, LoadingState, LinkButton, PageHeader } from "@/components/ui";
 
 export default function WorkItemDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
+  const { user, loading: authLoading } = useAuth();
   const [data, setData] = useState<WorkItemDetailResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -22,30 +24,21 @@ export default function WorkItemDetailPage({ params }: { params: Promise<{ id: s
 
   if (error) {
     return (
-      <div className="min-h-screen bg-light-surface">
-        <PublicNav />
-        <main className="max-w-3xl mx-auto px-5 py-8">
-          <ErrorBanner message={error} />
-        </main>
-      </div>
+      <PageFrame width="narrow"><ErrorBanner message={error} /></PageFrame>
     );
   }
 
   if (!data) {
     return (
-      <div className="min-h-screen bg-light-surface">
-        <PublicNav />
-        <LoadingState label="Memuat item pekerjaan..." />
-      </div>
+      <PageFrame width="narrow"><LoadingState label="Memuat item pekerjaan..." /></PageFrame>
     );
   }
 
   const { workItem, project } = data;
+  const reportPath = `/cases/new?projectId=${project.id}&workItemId=${workItem.id}`;
 
   return (
-    <div className="min-h-screen bg-light-surface">
-      <PublicNav />
-      <main className="max-w-3xl mx-auto px-5 md:px-0 py-8 flex flex-col gap-6">
+    <PageFrame width="narrow">
         <Link
           href={`/projects/${project.id}`}
           className="inline-flex items-center gap-1 font-label text-label-md text-teal"
@@ -77,10 +70,23 @@ export default function WorkItemDetailPage({ params }: { params: Promise<{ id: s
           </div>
         </Card>
 
-        <LinkButton href="/login" variant="amber" icon="report">
-          Laporkan Ketidaksesuaian untuk Item Ini
-        </LinkButton>
-      </main>
-    </div>
+        {authLoading ? null : !user ? (
+          <LinkButton
+            href={`/login?next=${encodeURIComponent(reportPath)}`}
+            variant="amber"
+            icon="login"
+          >
+            Masuk untuk Melaporkan Item Ini
+          </LinkButton>
+        ) : user.role === "CITIZEN" ? (
+          <LinkButton href={reportPath} variant="amber" icon="report">
+            Laporkan Ketidaksesuaian untuk Item Ini
+          </LinkButton>
+        ) : (
+          <p className="font-body text-body-sm text-light-on-surface-variant">
+            Hanya akun warga yang dapat membuat laporan.
+          </p>
+        )}
+      </PageFrame>
   );
 }

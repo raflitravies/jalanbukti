@@ -3,37 +3,51 @@
 import Link from "next/link";
 import { useAuth, roleHome } from "@/lib/auth-context";
 import { LinkButton } from "@/components/ui";
+import { BrandMark } from "@/components/brand";
 
 export function PublicNav() {
   const { user, loading } = useAuth();
 
   return (
-    <header className="sticky top-0 z-30 bg-deep-navy text-dark-on-surface">
-      <div className="max-w-6xl mx-auto flex items-center justify-between px-4 md:px-10 py-3">
-        <Link href="/" className="flex items-center gap-2.5">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/jalanbukti-logo.png" alt="JalanBukti" className="w-8 h-8 rounded-md shrink-0" />
-          <span className="font-headline text-headline-sm">JalanBukti</span>
-        </Link>
-        <nav className="hidden sm:flex items-center gap-6 font-label text-label-lg text-dark-on-surface-variant">
-          <Link href="/projects" className="hover:text-dark-on-surface">
-            Proyek
+    <header className="sticky top-0 z-30 border-b border-light-outline-variant bg-light-surface-container">
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-gutter-lg px-4 md:px-page-margin py-gutter-md">
+        <BrandMark href="/" />
+        <nav className="hidden sm:flex items-center gap-gutter-xl" aria-label="Navigasi utama">
+          <Link
+            href="/"
+            className="font-label text-label-lg text-light-on-surface-variant transition-colors duration-state-change hover:text-light-primary"
+          >
+            Home
           </Link>
-          <Link href="/tentang-kami" className="hover:text-dark-on-surface">
+          <Link
+            href="/projects"
+            className="font-label text-label-lg text-light-on-surface-variant transition-colors duration-state-change hover:text-light-primary"
+          >
+            Jelajahi Proyek
+          </Link>
+          <Link
+            href="/statistik"
+            className="font-label text-label-lg text-light-on-surface-variant transition-colors duration-state-change hover:text-light-primary"
+          >
+            Statistik
+          </Link>
+          <Link
+            href="/tentang-kami"
+            className="font-label text-label-lg text-light-on-surface-variant transition-colors duration-state-change hover:text-light-primary"
+          >
             Tentang Kami
           </Link>
         </nav>
-        {!loading && (
-          user ? (
-            <LinkButton href={roleHome(user.role)} variant="amber" className="!min-h-10 !py-2">
+        {!loading &&
+          (user ? (
+            <LinkButton href={roleHome(user.role)} className="!min-h-10 !py-2.5">
               Dasbor Saya
             </LinkButton>
           ) : (
-            <LinkButton href="/login" variant="amber" className="!min-h-10 !py-2">
+            <LinkButton href="/login" className="!min-h-10 !py-2.5">
               Masuk
             </LinkButton>
-          )
-        )}
+          ))}
       </div>
     </header>
   );

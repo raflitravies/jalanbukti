@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { LocationPicker } from "@/components/map/location-picker";
+import type { LatLng } from "@/components/map/map-types";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { RoleGuard } from "@/components/role-guard";
 import { publicApi, citizenApi, ApiError } from "@/lib/api";
@@ -41,23 +43,34 @@ function SubmitReportFlow() {
   const [projectId, setProjectId] = useState<string>("");
   const [workItems, setWorkItems] = useState<WorkItemSummary[]>([]);
   const [workItemId, setWorkItemId] = useState<string>("");
+  const preselectedItem = useRef<string | null>(null);
 
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [photos, setPhotos] = useState<File[]>([]);
+  const [position, setPosition] = useState<LatLng | null>(null);
+  const [locationText, setLocationText] = useState("");
 
-  const [confirmTruth, setConfirmTruth] = useState(true);
+  const [confirmTruth, setConfirmTruth] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState<{ caseNumber: string } | null>(null);
+  const [failedUploads, setFailedUploads] = useState<string[]>([]);
 
   useEffect(() => {
     publicApi
         .listProjects()
         .then((ps) => {
           setProjects(ps);
-          if (ps.length > 0) setProjectId(ps[0].id);
+          const sp = new URLSearchParams(window.location.search);
+          const qProject = sp.get("projectId");
+          const qItem = sp.get("workItemId");
+          const initial = ps.find((p) => p.id === qProject) ?? ps[0];
+          if (initial) {
+            setProjectId(initial.id);
+            if (qItem && initial.id === qProject) preselectedItem.current = qItem;
+          }
         })
         .catch((e) => setLoadError(e.message ?? "Gagal memuat daftar proyek."));
   }, []);
@@ -68,7 +81,12 @@ function SubmitReportFlow() {
         .listWorkItems(projectId)
         .then((items) => {
           setWorkItems(items);
-          setWorkItemId(items[0]?.id ?? "");
+          const wanted = items.find((i) => i.id === preselectedItem.current);
+          // Tidak ada pilihan default: warga harus memilih sendiri bagian jalan yang
+          // bermasalah (kecuali item sudah ditentukan lewat tautan khusus/deep link).
+          setWorkItemId(wanted?.id ?? "");
+          if (wanted) setStep(2);
+          preselectedItem.current = null;
         })
         .catch(() => setWorkItems([]));
   }, [projectId]);
@@ -105,14 +123,21 @@ function SubmitReportFlow() {
         workItemId,
         title: title.trim(),
         description: description.trim(),
+        latitude: position ? position.lat : null,
+        longitude: position ? position.lng : null,
+        locationText: locationText.trim() || null,
       });
+      // Laporan tetap terkirim walau ada foto yang gagal diunggah, tapi warga harus
+      // langsung diberi tahu foto mana yang gagal, bukan didiamkan begitu saja.
+      const failed: string[] = [];
       for (const file of photos) {
         try {
           await citizenApi.uploadEvidence(created.id, file);
         } catch {
-          // evidence upload failures don't block the report itself; surfaced via case detail later
+          failed.push(file.name);
         }
       }
+      setFailedUploads(failed);
       setDone({ caseNumber: created.caseNumber });
     } catch (e) {
       setSubmitError(e instanceof ApiError ? e.message : "Gagal mengirim laporan.");
@@ -133,6 +158,16 @@ function SubmitReportFlow() {
             <span className="font-mono text-mono-md text-teal tabular-nums">{done.caseNumber}</span>{" "}
             telah diterima dan akan diperiksa oleh reviewer independen.
           </p>
+          {failedUploads.length > 0 && (
+            <div className="w-full rounded-lg border border-status-amber-text/40 bg-status-amber-bg p-3.5 text-left flex flex-col gap-1">
+              <span className="font-label text-label-md text-status-amber-text">
+                {failedUploads.length} foto gagal diunggah: {failedUploads.join(", ")}
+              </span>
+              <span className="font-body text-body-sm text-status-amber-text">
+                Laporan Anda tetap terkirim. Silakan unggah ulang foto ini dari halaman detail laporan.
+              </span>
+            </div>
+          )}
           <div className="flex flex-col gap-2.5 w-full">
             <Button full onClick={() => router.push("/cases/my")}>
               Lihat Laporan Saya
@@ -182,17 +217,17 @@ function SubmitReportFlow() {
 
               <section className="flex flex-col gap-3">
                 <div className="flex flex-col gap-0.5">
-                  <h2 className="font-label text-label-lg text-navy">2. Pilih Item Pekerjaan</h2>
+                  <h2 className="font-label text-label-lg text-navy">2. Bagian jalan yang bermasalah</h2>
                   <p className="font-body text-body-sm text-light-on-surface-variant">
-                    Pilih komponen pekerjaan yang mengalami ketidaksesuaian.
+                    Pilih yang paling sesuai. Tidak yakin? Pilih "Lainnya / Belum Diketahui", nanti reviewer yang mengarahkannya ke bagian yang tepat.
                   </p>
                 </div>
-                <div className="flex flex-col gap-3" role="radiogroup" aria-label="Item pekerjaan">
+                <div className="flex flex-col gap-3" role="radiogroup" aria-label="Bagian jalan yang bermasalah">
                   {workItems.map((w, i) => (
                       <label
                           key={w.id}
                           className={`rounded-xl bg-light-surface-container border-2 p-4 card-shadow-sm flex items-start gap-3.5 cursor-pointer ${
-                              workItemId === w.id ? "border-teal" : "border-soft-gray"
+                              workItemId === w.id ? "border-teal" : w.code === "WI-099" ? "border-dashed border-light-outline" : "border-soft-gray"
                           }`}
                       >
                         <input
@@ -253,6 +288,22 @@ function SubmitReportFlow() {
               </Card>
 
               <Card className="flex flex-col gap-4">
+                <div className="flex flex-col gap-1">
+                  <h2 className="font-title text-title-md text-navy">Lokasi Kerusakan</h2>
+                  <p className="font-body text-body-sm text-light-on-surface-variant">
+                    Tunjukkan di mana jalan atau bagian yang bermasalah berada, supaya reviewer dan dinas bisa
+                    menemukannya. Isi alamat atau tandai titik di peta (lebih baik keduanya).
+                  </p>
+                </div>
+                <LocationPicker
+                  value={position}
+                  onChange={setPosition}
+                  text={locationText}
+                  onTextChange={setLocationText}
+                />
+              </Card>
+
+              <Card className="flex flex-col gap-4">
                 <div className="flex items-center justify-between">
                   <h2 className="font-title text-title-md text-navy">Foto Bukti Lapangan</h2>
                   <span className="font-mono text-mono-sm text-teal tabular-nums">
@@ -308,6 +359,12 @@ function SubmitReportFlow() {
             </span>
               </Card>
 
+              {!(position || locationText.trim().length >= 5) && (
+                <p className="font-body text-body-sm text-status-amber-text">
+                  Lokasi wajib diisi: tulis alamat/patokan (minimal 5 huruf) atau tandai titik di peta.
+                </p>
+              )}
+
               <div className="flex flex-wrap gap-3">
                 <CancelButton onClick={handleCancel} />
                 <Button variant="secondary" icon="arrow_back" onClick={() => setStep(1)}>
@@ -316,7 +373,7 @@ function SubmitReportFlow() {
                 <Button
                     full
                     icon="arrow_forward"
-                    disabled={!title.trim() || !description.trim()}
+                    disabled={!title.trim() || !description.trim() || !(position || locationText.trim().length >= 5)}
                     onClick={() => setStep(3)}
                 >
                   Lanjutkan ke Tinjauan
@@ -354,6 +411,17 @@ function SubmitReportFlow() {
                 </span>
                     <span className="font-title text-title-md text-navy">{title}</span>
                     <p className="font-body text-body-sm text-charcoal">{description}</p>
+                  </div>
+                  <div className="flex flex-col gap-0.5">
+                    <span className="font-label text-label-md text-light-on-surface-variant">Lokasi</span>
+                    <span className="font-body text-body-md text-navy">
+                      {locationText.trim() || "Tanpa keterangan alamat"}
+                    </span>
+                    {position && (
+                      <span className="font-mono text-mono-sm text-teal tabular-nums">
+                        {position.lat.toFixed(6)}, {position.lng.toFixed(6)}
+                      </span>
+                    )}
                   </div>
                   <div className="flex flex-col gap-1 pt-1">
                 <span className="font-label text-label-md text-light-on-surface-variant">

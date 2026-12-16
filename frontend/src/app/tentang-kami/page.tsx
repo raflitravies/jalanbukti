@@ -127,7 +127,7 @@ export default function TentangKamiPage() {
           {/* LEFT (7 Cols): Draggable Before / After Road Evidence Inspector */}
           <section
               aria-label="Perbandingan bukti sebelum dan sesudah"
-              className="lg:col-span-7 rounded-3xl bg-light-surface-container border border-soft-gray p-5 md:p-6 flex flex-col justify-between gap-4 card-shadow-sm"
+              className="lg:col-span-7 rounded-xl bg-light-surface-container border border-soft-gray p-5 md:p-6 flex flex-col justify-between gap-4 card-shadow-sm"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
@@ -147,7 +147,7 @@ export default function TentangKamiPage() {
                 onPointerDown={handlePointerDown}
                 onPointerMove={handlePointerMove}
                 onPointerUp={handlePointerUp}
-                className="relative h-72 sm:h-80 w-full rounded-2xl overflow-hidden select-none touch-none cursor-ew-resize border border-soft-gray"
+                className="relative h-72 sm:h-80 w-full rounded-xl overflow-hidden select-none touch-none cursor-ew-resize border border-soft-gray"
             >
               {/* LAYER 1 (Base): AFTER — Repaired Road */}
               <div className="absolute inset-0 bg-gradient-to-b from-[#D7EFEA] via-[#EBF6F4] to-[#263545] flex flex-col justify-between p-4">
@@ -216,7 +216,7 @@ export default function TentangKamiPage() {
                   style={{ clipPath: `inset(0 ${100 - sliderPos}% 0 0)` }}
               >
                 <div className="flex justify-start">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-amber text-on-amber px-3 py-1 font-label text-label-sm shadow-sm">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-light-primary text-light-on-primary px-3 py-1 font-label text-label-sm shadow-sm">
                   <Icon name="warning" className="text-[15px]" />
                   Temuan Warga (Sebelum)
                 </span>
@@ -261,8 +261,8 @@ export default function TentangKamiPage() {
                     className="absolute -translate-x-1/2 -translate-y-1/2 cursor-pointer"
                     aria-label="Detail temuan sebelum"
                 >
-                  <span className="absolute -inset-2 rounded-full bg-amber/40 animate-ping" />
-                  <span className="relative w-8 h-8 rounded-full bg-amber text-on-amber border-2 border-white shadow-md flex items-center justify-center">
+                  <span className="absolute -inset-2 rounded-full bg-accent/40 animate-ping" />
+                  <span className="relative w-8 h-8 rounded-full bg-light-primary text-light-on-primary border-2 border-white shadow-md flex items-center justify-center">
                   <Icon name="photo_camera" className="text-body-md" />
                 </span>
                 </button>
@@ -310,7 +310,7 @@ export default function TentangKamiPage() {
                     }}
                     className={`rounded-full px-2.5 py-1 font-label text-[11px] cursor-pointer transition-colors ${
                         activePin === "before"
-                            ? "bg-amber text-on-amber"
+                            ? "bg-light-primary text-light-on-primary"
                             : "bg-light-surface-container text-light-on-surface-variant"
                     }`}
                 >
@@ -337,7 +337,7 @@ export default function TentangKamiPage() {
           {/* RIGHT (5 Cols): Interactive Role Action Sandbox */}
           <section
               aria-label="Simulasi interaksi peran"
-              className="lg:col-span-5 rounded-3xl bg-deep-navy text-dark-on-surface p-5 md:p-6 flex flex-col justify-between gap-5"
+              className="lg:col-span-5 rounded-xl bg-deep-navy text-dark-on-surface p-5 md:p-6 flex flex-col justify-between gap-5"
           >
             <div className="flex flex-col gap-4">
               <div>
@@ -370,7 +370,7 @@ export default function TentangKamiPage() {
               </div>
 
               {/* Active Role Interactive Card */}
-              <div className="rounded-2xl bg-navy/85 border border-dark-outline p-4 flex flex-col gap-3.5">
+              <div className="rounded-xl bg-navy/85 border border-dark-outline p-4 flex flex-col gap-3.5">
                 <div className="flex items-center justify-between gap-2">
                 <span className="font-mono text-mono-sm text-teal-bright">
                   {currentSandbox.handle}
@@ -396,7 +396,7 @@ export default function TentangKamiPage() {
                     className={`w-full rounded-full py-2.5 px-4 font-label text-label-md flex items-center justify-center gap-2 transition-all cursor-pointer ${
                         isTriggered
                             ? "bg-teal/25 border border-teal-bright text-teal-bright"
-                            : "bg-amber hover:brightness-105 text-on-amber shadow-sm"
+                            : "bg-light-primary hover:bg-light-primary-container text-light-on-primary shadow-sm"
                     }`}
                 >
                   <Icon
@@ -409,7 +409,7 @@ export default function TentangKamiPage() {
             </div>
 
             {/* Live Resulting Audit Feed */}
-            <div className="rounded-2xl bg-[#0B1928] border border-dark-outline p-4 flex flex-col gap-2.5">
+            <div className="rounded-xl bg-brand-navy border border-dark-outline p-4 flex flex-col gap-2.5">
               <div className="flex items-center justify-between gap-2">
               <span className="font-mono text-[11px] text-dark-on-surface-variant uppercase">
                 Jejak Audit Langsung

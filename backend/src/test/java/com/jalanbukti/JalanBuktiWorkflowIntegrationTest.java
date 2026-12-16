@@ -118,7 +118,7 @@ class JalanBuktiWorkflowIntegrationTest {
     void publicEndpointsFilterUnapprovedCases() throws Exception {
         mockMvc.perform(get("/api/v1/projects"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].projectCode").value("JB-SIM-001"));
+                .andExpect(jsonPath("$[0].projectCode").value("JB-2026-001"));
 
         // JB-005 has PENDING publication_status and must not be publicly accessible
         mockMvc.perform(get("/api/v1/public/cases/" + CASE_JB005_SCREENING))
@@ -168,7 +168,7 @@ class JalanBuktiWorkflowIntegrationTest {
 
     @Test
     void invalidFileMagicBytesRejected() throws Exception {
-        Cookie citizenCookie = loginAs("citizen@jalanbukti.demo");
+        Cookie citizenCookie = loginAs("budi.santoso@jalanbukti.demo");
 
         MockMultipartFile fakePdf = new MockMultipartFile(
                 "file",
@@ -338,5 +338,27 @@ class JalanBuktiWorkflowIntegrationTest {
                         .cookie(admin)
                         .with(csrf()))
                 .andExpect(status().isUnprocessableEntity());
+    }
+
+    @Test
+    void unverifiedCitizenCannotLoginUntilEmailVerified() throws Exception {
+        String email = "belum.verifikasi@example.test";
+
+        mockMvc.perform(post("/api/v1/auth/register")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name":"Warga Uji","email":"%s","password":"Passw0rd!"}
+                                """.formatted(email)))
+                .andExpect(status().isCreated());
+        entityManager.flush();
+
+        mockMvc.perform(post("/api/v1/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email":"%s","password":"Passw0rd!"}
+                                """.formatted(email)))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("EMAIL_NOT_VERIFIED"));
     }
 }

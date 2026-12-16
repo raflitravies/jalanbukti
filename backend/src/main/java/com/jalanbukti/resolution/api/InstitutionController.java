@@ -7,6 +7,7 @@ import com.jalanbukti.evidence.application.EvidenceService;
 import com.jalanbukti.evidence.domain.Evidence;
 import com.jalanbukti.evidence.domain.EvidenceRepository;
 import com.jalanbukti.identity.infrastructure.AuthenticatedUser;
+import com.jalanbukti.notification.application.NotificationService;
 import com.jalanbukti.resolution.domain.*;
 import com.jalanbukti.review.api.ReviewerDtos.FullCaseWorkspaceResponse;
 import com.jalanbukti.review.api.ReviewerDtos.InformationRequestView;
@@ -30,6 +31,7 @@ import java.util.UUID;
 public class InstitutionController {
 
     private final CaseRepository caseRepository;
+    private final NotificationService notificationService;
     private final CaseEventRepository eventRepository;
     private final InformationRequestRepository infoRequestRepository;
     private final EvidenceRepository evidenceRepository;
@@ -46,7 +48,9 @@ public class InstitutionController {
             InstitutionResponseRepository responseRepository,
             ReviewRepository reviewRepository,
             ResolutionRepository resolutionRepository,
-            EvidenceService evidenceService) {
+            EvidenceService evidenceService,
+            NotificationService notificationService) {
+        this.notificationService = notificationService;
         this.caseRepository = caseRepository;
         this.eventRepository = eventRepository;
         this.infoRequestRepository = infoRequestRepository;
@@ -85,7 +89,6 @@ public class InstitutionController {
 
         return new FullCaseWorkspaceResponse(
                 CaseSummaryDto.from(c),
-                null,
                 evidenceRepository.findAllByCaseIdOrderBySubmittedAtAsc(id),
                 infoReqs,
                 responseRepository.findAllByCaseIdOrderBySubmittedAtAsc(id),
@@ -126,6 +129,8 @@ public class InstitutionController {
                 CaseStatus.IN_REVIEW,
                 Visibility.PUBLIC
         ));
+
+        notificationService.onCaseEvent("INSTITUTION_RESPONDED", c);
 
         return CaseSummaryDto.from(c);
     }
@@ -204,6 +209,8 @@ public class InstitutionController {
                 CaseStatus.IN_REVIEW,
                 Visibility.PUBLIC
         ));
+
+        notificationService.onCaseEvent("CORRECTIVE_ACTION_SUBMITTED", c);
 
         return CaseSummaryDto.from(c);
     }

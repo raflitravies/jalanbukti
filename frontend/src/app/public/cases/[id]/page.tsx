@@ -1,12 +1,13 @@
 "use client";
 
+import { CaseLocationCard } from "@/components/map/case-location-card";
 import { useEffect, useState } from "react";
 import { use } from "react";
 import { publicApi } from "@/lib/api";
-import type { CaseStatus, PublicCaseDetailResponse } from "@/types/api";
-import { PublicNav } from "@/components/public-nav";
+import type { PublicCaseDetailResponse } from "@/types/api";
+import { PageFrame } from "@/components/page-frame";
 import { Card, EmptyState, ErrorBanner, Icon, LoadingState, PageHeader } from "@/components/ui";
-import { CaseStatusBadge, SimulatedBadge } from "@/components/badges";
+import { CaseStatusBadge, OutcomeBadge, roleLabel } from "@/components/badges";
 import { formatBytes, formatDateTime } from "@/lib/format";
 
 const EVENT_ICON: Record<string, string> = {
@@ -37,37 +38,26 @@ export default function PublicCaseDetailPage({ params }: { params: Promise<{ id:
 
   if (error) {
     return (
-      <div className="min-h-screen bg-light-surface">
-        <PublicNav />
-        <main className="max-w-3xl mx-auto px-5 py-8">
-          <ErrorBanner message={error} />
-        </main>
-      </div>
+      <PageFrame width="wide"><ErrorBanner message={error} /></PageFrame>
     );
   }
 
   if (!data) {
     return (
-      <div className="min-h-screen bg-light-surface">
-        <PublicNav />
-        <LoadingState label="Memuat linimasa kasus..." />
-      </div>
+      <PageFrame width="wide"><LoadingState label="Memuat linimasa kasus..." /></PageFrame>
     );
   }
 
   const { caseInfo, closureReason, evidences, institutionResponses, resolutions, timeline } = data;
 
   return (
-    <div className="min-h-screen bg-light-surface">
-      <PublicNav />
-      <main className="max-w-6xl mx-auto px-5 md:px-10 py-8 flex flex-col gap-6">
+    <PageFrame width="wide">
         <div className="flex flex-col gap-2">
           <div className="flex items-center gap-2 flex-wrap">
             <span className="font-mono text-mono-md text-light-on-surface-variant tabular-nums">
               {caseInfo.caseNumber}
             </span>
-            <CaseStatusBadge status={caseInfo.status as CaseStatus} />
-            <SimulatedBadge label={caseInfo.dataLabel} />
+            <CaseStatusBadge status={caseInfo.status} />
           </div>
           <PageHeader title={caseInfo.title} subtitle={caseInfo.description} />
         </div>
@@ -75,6 +65,13 @@ export default function PublicCaseDetailPage({ params }: { params: Promise<{ id:
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* ============ RIGHT: sticky case summary ============ */}
         <aside className="order-1 lg:order-2 lg:col-span-4 flex flex-col gap-5 lg:sticky lg:top-8">
+          <CaseLocationCard
+              latitude={caseInfo.latitude}
+              longitude={caseInfo.longitude}
+              locationText={caseInfo.locationText}
+              caseNumber={caseInfo.caseNumber}
+            />
+
           <Card className="flex flex-col gap-3">
             <h2 className="font-title text-title-md text-navy">Ringkasan Kasus</h2>
             <dl className="flex flex-col gap-3 font-body text-body-sm">
@@ -102,10 +99,11 @@ export default function PublicCaseDetailPage({ params }: { params: Promise<{ id:
           {closureReason && (
             <Card className="flex items-start gap-3 bg-status-green-bg border-none">
               <Icon name="task_alt" className="text-title-md text-status-green-text shrink-0" />
-              <div>
-                <p className="font-label text-label-md text-status-green-text">
-                  Hasil Penutupan: {caseInfo.outcome}
-                </p>
+              <div className="flex flex-col gap-1.5">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <p className="font-label text-label-md text-status-green-text">Hasil Penutupan:</p>
+                  {caseInfo.outcome && <OutcomeBadge outcome={caseInfo.outcome} />}
+                </div>
                 <p className="font-body text-body-sm text-status-green-text">{closureReason}</p>
               </div>
             </Card>
@@ -131,7 +129,7 @@ export default function PublicCaseDetailPage({ params }: { params: Promise<{ id:
                   <div className="pb-6 min-w-0">
                     <p className="font-title text-title-md text-navy">{ev.description}</p>
                     <p className="font-body text-body-sm text-light-on-surface-variant">
-                      {ev.actorRole} &middot; {formatDateTime(ev.createdAt)}
+                      {roleLabel(ev.actorRole)} &middot; {formatDateTime(ev.createdAt)}
                     </p>
                   </div>
                 </li>
@@ -168,7 +166,6 @@ export default function PublicCaseDetailPage({ params }: { params: Promise<{ id:
             <h2 className="font-headline text-headline-sm text-navy">Tanggapan Institusi</h2>
             {institutionResponses.map((r) => (
               <Card key={r.id} className="flex flex-col gap-2">
-                <SimulatedBadge label={r.dataLabel} />
                 <p className="font-body text-body-md text-charcoal">{r.responseText}</p>
                 <p className="font-body text-body-sm text-light-on-surface-variant">
                   {formatDateTime(r.submittedAt)}
@@ -183,7 +180,6 @@ export default function PublicCaseDetailPage({ params }: { params: Promise<{ id:
             <h2 className="font-headline text-headline-sm text-navy">Tindak Lanjut / Resolusi</h2>
             {resolutions.map((r) => (
               <Card key={r.id} className="flex flex-col gap-2">
-                <SimulatedBadge label={r.dataLabel} />
                 <p className="font-body text-body-md text-charcoal">{r.description}</p>
                 <p className="font-body text-body-sm text-light-on-surface-variant">
                   {formatDateTime(r.submittedAt)}
@@ -194,7 +190,6 @@ export default function PublicCaseDetailPage({ params }: { params: Promise<{ id:
         )}
         </div>
         </div>
-      </main>
-    </div>
+      </PageFrame>
   );
 }

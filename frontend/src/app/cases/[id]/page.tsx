@@ -1,5 +1,6 @@
 "use client";
 
+import { CaseLocationCard } from "@/components/map/case-location-card";
 import { useEffect, useState } from "react";
 import { use } from "react";
 import { RoleGuard } from "@/components/role-guard";
@@ -15,7 +16,7 @@ import {
   SuccessBanner,
   textareaClass,
 } from "@/components/ui";
-import { CaseStatusBadge, OutcomeBadge, PublicationBadge } from "@/components/badges";
+import { CaseStatusBadge, OutcomeBadge, PublicationBadge, caseStatusHint } from "@/components/badges";
 import { formatDateTime } from "@/lib/format";
 
 const EVENT_ICON: Record<string, string> = {
@@ -92,7 +93,7 @@ function CitizenCaseDetail({ id }: { id: string }) {
           <span className="font-mono text-mono-md text-light-on-surface-variant tabular-nums">
             {caseInfo.caseNumber}
           </span>
-            <CaseStatusBadge status={caseInfo.status} />
+            <CaseStatusBadge status={caseInfo.status} forwarded={caseInfo.forwarded} />
             {caseInfo.outcome && <OutcomeBadge outcome={caseInfo.outcome} />}
           </div>
           <PageHeader title={caseInfo.title} subtitle={caseInfo.description} />
@@ -100,9 +101,26 @@ function CitizenCaseDetail({ id }: { id: string }) {
 
         {error && <ErrorBanner message={error} />}
 
+        {caseInfo.status !== "NEEDS_INFO" && (
+            <div className="flex items-start gap-3 rounded-md border border-light-outline-variant bg-accent-soft px-4 py-3">
+              <Icon name="info" className="text-title-md text-accent shrink-0 mt-0.5" />
+              <p className="font-body text-body-md text-light-primary">
+                <span className="font-label text-label-md">Status saat ini: </span>
+                {caseStatusHint(caseInfo.status, caseInfo.forwarded).text}
+              </p>
+            </div>
+        )}
+
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* ============ RIGHT: sticky action panel ============ */}
           <aside className="order-1 lg:order-2 lg:col-span-5 flex flex-col gap-5 lg:sticky lg:top-8">
+          <CaseLocationCard
+              latitude={caseInfo.latitude}
+              longitude={caseInfo.longitude}
+              locationText={caseInfo.locationText}
+              caseNumber={caseInfo.caseNumber}
+            />
+
             {caseInfo.status === "NEEDS_INFO" && pendingRequest && (
                 <Card className="flex flex-col gap-3 border-status-amber-text">
                   <div className="flex items-start gap-2">

@@ -1,29 +1,36 @@
 "use client";
 
-import { Icon } from "@/components/ui";
+import { useEffect } from "react";
+import { Button, Icon, LinkButton } from "@/components/ui";
 
-export default function GlobalError({
-                                        reset,
-                                    }: {
-    error: Error & { digest?: string };
-    reset: () => void;
+export default function ErrorPage({
+  error,
+  reset,
+}: {
+  error: Error & { digest?: string };
+  reset: () => void;
 }) {
-    return (
-        <div className="min-h-screen bg-light-surface flex flex-col items-center justify-center px-5 text-center gap-4">
-            <div className="w-14 h-14 rounded-2xl bg-status-red-bg text-brand-red flex items-center justify-center">
-                <Icon name="error_outline" className="text-display-sm" />
-            </div>
-            <h1 className="font-headline text-headline-md text-navy">Terjadi Gangguan Sistem</h1>
-            <p className="font-body text-body-md text-light-on-surface-variant max-w-md">
-                Maaf, halaman gagal dimuat sementara waktu. Silakan coba muat ulang.
-            </p>
-            <button
-                type="button"
-                onClick={() => reset()}
-                className="mt-2 rounded-full bg-teal hover:bg-[#1D6662] text-white px-6 py-3 font-label text-label-md transition-colors cursor-pointer"
-            >
-                Muat Ulang Halaman
-            </button>
-        </div>
-    );
+  useEffect(() => {
+    console.error(error);
+  }, [error]);
+
+  return (
+    <div className="flex min-h-screen flex-col items-center justify-center gap-gutter-md bg-light-background px-4 text-center">
+      <span className="flex h-16 w-16 items-center justify-center rounded-full bg-status-red-bg text-brand-red">
+        <Icon name="error" className="text-headline-md" />
+      </span>
+      <h1 className="font-headline text-headline-md text-light-primary">Terjadi kesalahan</h1>
+      <p className="max-w-md font-body text-body-md text-light-on-surface-variant text-pretty">
+        Maaf, halaman ini gagal dimuat. Coba muat ulang. Jika masalah berlanjut, kembali ke halaman utama.
+      </p>
+      <div className="flex flex-wrap items-center justify-center gap-gutter-sm">
+        <Button icon="refresh" onClick={() => reset()}>
+          Coba Lagi
+        </Button>
+        <LinkButton href="/" variant="secondary" icon="home">
+          Ke Home
+        </LinkButton>
+      </div>
+    </div>
+  );
 }

@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { use } from "react";
 import Link from "next/link";
 import { publicApi } from "@/lib/api";
 import type { ProjectDetailResponse, PublicCaseSummary } from "@/types/api";
-import { PublicNav } from "@/components/public-nav";
+import { MapView } from "@/components/map/map-view";
+import { PageFrame } from "@/components/page-frame";
 import { Card, EmptyState, ErrorBanner, Icon, LoadingState, PageHeader } from "@/components/ui";
 import { formatCurrency, formatDate } from "@/lib/format";
 
@@ -13,6 +14,21 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
   const { id } = use(params);
   const [data, setData] = useState<ProjectDetailResponse | null>(null);
   const [cases, setCases] = useState<PublicCaseSummary[] | null>(null);
+  const mapMarkers = useMemo(
+    () =>
+      (cases ?? [])
+        .filter((c) => c.latitude != null && c.longitude != null)
+        .map((c) => ({
+          id: c.id,
+          lat: c.latitude as number,
+          lng: c.longitude as number,
+          title: `${c.caseNumber}: ${c.title}`,
+          subtitle: c.locationText ?? undefined,
+          href: `/public/cases/${c.id}`,
+          done: c.status === "CLOSED",
+        })),
+    [cases]
+  );
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -25,30 +41,20 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
 
   if (error) {
     return (
-      <div className="min-h-screen bg-light-surface">
-        <PublicNav />
-        <main className="max-w-6xl mx-auto px-5 py-8">
-          <ErrorBanner message={error} />
-        </main>
-      </div>
+      <PageFrame width="wide"><ErrorBanner message={error} /></PageFrame>
     );
   }
 
   if (!data) {
     return (
-      <div className="min-h-screen bg-light-surface">
-        <PublicNav />
-        <LoadingState label="Memuat detail proyek..." />
-      </div>
+      <PageFrame width="wide"><LoadingState label="Memuat detail proyek..." /></PageFrame>
     );
   }
 
   const { project, workItems } = data;
 
   return (
-    <div className="min-h-screen bg-light-surface">
-      <PublicNav />
-      <main className="max-w-6xl mx-auto px-5 md:px-10 py-8 flex flex-col gap-6">
+    <PageFrame width="wide">
         <PageHeader eyebrow={project.projectCode} title={project.name} subtitle={project.description} />
 
         <div className="grid gap-4 md:grid-cols-3">
@@ -97,7 +103,7 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
             <div className="grid gap-3 md:grid-cols-2">
               {workItems.map((w) => (
                 <Link key={w.id} href={`/work-items/${w.id}`}>
-                  <Card className="flex flex-col gap-2 h-full hover:border-teal transition-colors">
+                  <Card className="flex flex-col gap-2 h-full card-lift">
                     <div className="flex items-center justify-between">
                       <span className="font-mono text-mono-sm text-light-on-surface-variant">
                         {w.code}
@@ -117,6 +123,7 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
 
         <section className="flex flex-col gap-3">
           <h2 className="font-headline text-headline-sm text-navy">Kasus Terpublikasi</h2>
+          {mapMarkers.length > 0 && <MapView markers={mapMarkers} heightClass="h-80" />}
           {!cases || cases.length === 0 ? (
             <EmptyState
               icon="fact_check"
@@ -127,7 +134,7 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
             <div className="flex flex-col gap-2">
               {cases.map((c) => (
                 <Link key={c.id} href={`/public/cases/${c.id}`}>
-                  <Card className="flex items-center justify-between gap-3 hover:border-teal transition-colors">
+                  <Card className="flex items-center justify-between gap-3 card-lift">
                     <div className="flex flex-col gap-0.5 min-w-0">
                       <span className="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">
                         {c.caseNumber}
@@ -141,7 +148,6 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
             </div>
           )}
         </section>
-      </main>
-    </div>
+      </PageFrame>
   );
 }

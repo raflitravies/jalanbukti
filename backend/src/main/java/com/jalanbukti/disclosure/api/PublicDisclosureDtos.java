@@ -17,13 +17,14 @@ public final class PublicDisclosureDtos {
             String workItemName,
             String title,
             String description,
-            Double latitude,
-            Double longitude,
             String status,
             String outcome,
             Instant createdAt,
             Instant closedAt,
-            String dataLabel
+            String dataLabel,
+            Double latitude,
+            Double longitude,
+            String locationText
     ) {}
 
     public record PublicTimelineEvent(

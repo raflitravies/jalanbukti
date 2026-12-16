@@ -10,15 +10,18 @@ export function Icon({ name, className = "" }: { name: string; className?: strin
 }
 
 const buttonBase =
-    "inline-flex items-center justify-center gap-2 min-h-12 rounded-full px-6 py-3 font-label text-label-lg transition-all duration-state-change cursor-pointer disabled:opacity-50 disabled:pointer-events-none";
+  "inline-flex items-center justify-center gap-2 min-h-11 rounded-full px-6 py-3 font-label text-label-lg transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 active:scale-[0.98] cursor-pointer disabled:opacity-50 disabled:pointer-events-none";
+
+const primaryCls =
+  "bg-light-primary text-light-on-primary hover:bg-light-primary-container shadow-sm";
 
 const variants = {
-  primary: "bg-teal text-white hover:bg-[#1D6662] active:bg-[#17524F] shadow-sm",
+  primary: primaryCls,
   secondary:
-      "border border-navy bg-light-surface-container text-navy hover:bg-soft-gray",
-  danger: "bg-brand-red text-white hover:brightness-90",
-  ghost: "text-navy hover:bg-soft-gray",
-  amber: "bg-amber text-on-amber hover:brightness-95 shadow-sm",
+    "border border-light-outline-variant bg-light-surface-container text-light-primary hover:bg-accent-soft",
+  danger: "bg-brand-red text-white hover:brightness-90 shadow-sm",
+  ghost: "text-light-primary hover:bg-accent-soft",
+  amber: primaryCls,
 };
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -77,13 +80,17 @@ export function LinkButton({
 export function Card({
   children,
   className = "",
+  interactive = false,
 }: {
   children: ReactNode;
   className?: string;
+  interactive?: boolean;
 }) {
   return (
     <div
-      className={`rounded-xl bg-light-surface-container border border-light-outline-variant p-5 ${className}`}
+      className={`rounded-lg bg-gradient-to-b from-light-surface-container to-light-surface-container-low border border-light-outline-variant p-5 shadow-card ${
+        interactive ? "card-lift" : ""
+      } ${className}`}
     >
       {children}
     </div>
@@ -102,15 +109,19 @@ export function PageHeader({
   actions?: ReactNode;
 }) {
   return (
-    <header className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-      <div className="flex flex-col gap-1">
+    <header className="flex flex-col gap-gutter-lg border-b border-light-outline-variant pb-gutter-lg sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex flex-col items-start gap-gutter-sm max-w-2xl">
         {eyebrow && (
-          <span className="font-label text-label-md text-teal uppercase tracking-wide">
+          <span className="inline-flex items-center rounded-full bg-accent-soft px-3 py-1 font-label text-label-sm text-light-primary">
             {eyebrow}
           </span>
         )}
-        <h1 className="font-headline text-headline-lg text-navy text-balance">{title}</h1>
-        {subtitle && <p className="font-body text-body-md text-light-on-surface-variant">{subtitle}</p>}
+        <h1 className="font-headline text-headline-lg-mobile md:text-headline-lg text-light-primary text-balance">
+          {title}
+        </h1>
+        {subtitle && (
+          <p className="font-body text-body-md text-light-on-surface-variant text-pretty">{subtitle}</p>
+        )}
       </div>
       {actions && <div className="flex items-center gap-2">{actions}</div>}
     </header>
@@ -129,11 +140,11 @@ export function EmptyState({
   action?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-light-outline bg-light-surface-container-low px-6 py-12 text-center">
-      <span className="w-14 h-14 rounded-full bg-soft-gray flex items-center justify-center">
-        <Icon name={icon} className="text-headline-md text-light-on-surface-variant" />
+    <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-light-outline bg-light-surface-container-low px-6 py-12 text-center">
+      <span className="w-14 h-14 rounded-full bg-accent-soft flex items-center justify-center">
+        <Icon name={icon} className="text-headline-md text-accent" />
       </span>
-      <h3 className="font-title text-title-md text-navy">{title}</h3>
+      <h3 className="font-title text-title-md text-light-primary">{title}</h3>
       {description && (
         <p className="font-body text-body-sm text-light-on-surface-variant max-w-sm">
           {description}
@@ -147,7 +158,7 @@ export function EmptyState({
 export function LoadingState({ label = "Memuat data..." }: { label?: string }) {
   return (
     <div className="flex flex-col items-center justify-center gap-3 py-16 text-light-on-surface-variant">
-      <span className="w-8 h-8 rounded-full border-2 border-light-outline border-t-teal animate-spin" />
+      <span className="w-8 h-8 rounded-full border-2 border-light-outline-variant border-t-accent animate-spin" />
       <span className="font-body text-body-sm">{label}</span>
     </div>
   );
@@ -155,7 +166,7 @@ export function LoadingState({ label = "Memuat data..." }: { label?: string }) {
 
 export function ErrorBanner({ message }: { message: string }) {
   return (
-    <div className="flex items-start gap-3 rounded-xl bg-status-red-bg text-status-red-text px-4 py-3">
+    <div className="flex items-start gap-3 rounded-md bg-status-red-bg text-status-red-text px-4 py-3">
       <Icon name="error" className="text-title-md shrink-0" />
       <p className="font-body text-body-sm">{message}</p>
     </div>
@@ -164,7 +175,7 @@ export function ErrorBanner({ message }: { message: string }) {
 
 export function SuccessBanner({ message }: { message: string }) {
   return (
-    <div className="flex items-start gap-3 rounded-xl bg-status-green-bg text-status-green-text px-4 py-3">
+    <div className="flex items-start gap-3 rounded-md bg-status-green-bg text-status-green-text px-4 py-3">
       <Icon name="check_circle" className="text-title-md shrink-0" />
       <p className="font-body text-body-sm">{message}</p>
     </div>
@@ -182,7 +193,7 @@ export function Field({
 }) {
   return (
     <label className="flex flex-col gap-1.5">
-      <span className="font-label text-label-md text-navy">{label}</span>
+      <span className="font-label text-label-sm text-light-on-surface">{label}</span>
       {children}
       {hint && <span className="font-body text-body-sm text-light-on-surface-variant">{hint}</span>}
     </label>
@@ -190,6 +201,6 @@ export function Field({
 }
 
 export const inputClass =
-  "w-full min-h-12 rounded-DEFAULT border border-light-outline bg-light-surface-container px-4 py-2.5 font-body text-body-md text-charcoal placeholder:text-light-on-surface-variant focus:border-teal focus-visible:ring-2 focus-visible:ring-teal focus:outline-none";
+  "w-full min-h-11 rounded-md border border-light-outline-variant bg-light-surface-container-low px-4 py-3 font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-accent focus:bg-light-surface-container focus:outline-none focus:ring-2 focus:ring-accent";
 
 export const textareaClass = `${inputClass} min-h-28 resize-y py-3`;

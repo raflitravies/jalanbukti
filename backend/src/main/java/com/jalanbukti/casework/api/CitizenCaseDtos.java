@@ -22,7 +22,8 @@ public final class CitizenCaseDtos {
             @NotBlank @Size(max = 200) String title,
             @NotBlank String description,
             @DecimalMin("-90.0") @DecimalMax("90.0") Double latitude,
-            @DecimalMin("-180.0") @DecimalMax("180.0") Double longitude
+            @DecimalMin("-180.0") @DecimalMax("180.0") Double longitude,
+            @Size(max = 255) String locationText
     ) {}
 
     public record AdditionalInfoRequest(
@@ -36,15 +37,17 @@ public final class CitizenCaseDtos {
             UUID workItemId,
             String title,
             String description,
-            Double latitude,
-            Double longitude,
             CaseStatus status,
             PublicationStatus publicationStatus,
             ClosureOutcome outcome,
             String closureReason,
             Instant createdAt,
             Instant updatedAt,
-            Instant closedAt
+            Instant closedAt,
+            Double latitude,
+            Double longitude,
+            String locationText,
+            boolean forwarded
     ) {
         public static CaseSummaryDto from(CaseEntity c) {
             return new CaseSummaryDto(
@@ -54,15 +57,17 @@ public final class CitizenCaseDtos {
                     c.getWorkItemId(),
                     c.getTitle(),
                     c.getDescription(),
-                    c.getLatitude(),
-                    c.getLongitude(),
                     c.getStatus(),
                     c.getPublicationStatus(),
                     c.getOutcome(),
                     c.getClosureReason(),
                     c.getCreatedAt(),
                     c.getUpdatedAt(),
-                    c.getClosedAt()
+                    c.getClosedAt(),
+                    c.getLatitude(),
+                    c.getLongitude(),
+                    c.getLocationText(),
+                    c.getInstitutionId() != null
             );
         }
     }

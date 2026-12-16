@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-label="Ilustrasi proyek jalan">
+  <defs><linearGradient id="r" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1D477C"/><stop offset="1" stop-color="#0B192C"/></linearGradient></defs>
+  <rect width="640" height="360" fill="#E3ECFA"/>
+  <path d="M0 250 Q160 190 320 230 T640 220 V300 H0Z" fill="#A7C8FF" opacity=".8"/>
+  <rect y="230" width="640" height="130" fill="#EBF1FF"/>
+  <path d="M110 360 L290 228 L350 228 L530 360Z" fill="url(#r)"/>
+  <path d="M296 234 L112 358 M344 234 L528 358" stroke="#FFFFFF" stroke-width="3.5" opacity=".9" fill="none"/>
+  <g fill="#FFFFFF"><path d="M317 236h6l1 10h-8z"/><path d="M314 262h12l2 18h-16z"/><path d="M310 298h20l3 28h-26z"/></g>
+  <g transform="translate(540 54)"><circle r="20" fill="#002A54"/><path d="M-8 1 L-2 7 L9 -6" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g>
+</svg>

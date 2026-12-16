@@ -57,20 +57,15 @@ function InstitutionWorkspace() {
     return (
         <div className="flex flex-col gap-6">
             {/* Hero Banner */}
-            <section className="relative overflow-hidden rounded-2xl bg-deep-navy text-dark-on-surface p-6 md:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-                <div
-                    className="pointer-events-none absolute -right-12 -top-12 w-72 h-72 rounded-full opacity-25 blur-3xl"
-                    style={{ background: "radial-gradient(circle, #2DD4BF 0%, transparent 70%)" }}
-                    aria-hidden="true"
-                />
+            <section className="flex flex-col gap-gutter-lg border-b border-light-outline-variant pb-gutter-lg lg:flex-row lg:items-end lg:justify-between">
                 <div className="relative z-10 flex flex-col gap-1.5 max-w-xl">
-          <span className="font-mono text-mono-sm text-teal-bright uppercase tracking-wider">
+          <span className="inline-flex w-fit items-center rounded-full bg-accent-soft px-3 py-1 font-label text-label-sm text-light-primary uppercase tracking-wider">
             Portal Tindak Lanjut Institusi
           </span>
-                    <h1 className="font-headline text-headline-lg md:text-display-lg text-white">
+                    <h1 className="font-headline text-headline-lg-mobile md:text-headline-lg text-light-primary">
                         Penanganan & Tindakan Korektif
                     </h1>
-                    <p className="font-body text-body-md text-dark-on-surface-variant">
+                    <p className="font-body text-body-md text-light-on-surface-variant">
                         Berikan tanggapan resmi dan unggah bukti dokumentasi perbaikan lapangan untuk kasus yang diteruskan pemeriksa.
                     </p>
                 </div>
@@ -78,64 +73,64 @@ function InstitutionWorkspace() {
                 <div className="relative z-10 w-full lg:w-80">
                     <Icon
                         name="search"
-                        className="absolute left-3.5 top-1/2 -translate-y-1/2 text-dark-on-surface-variant text-title-md"
+                        className="absolute left-4 top-1/2 -translate-y-1/2 text-accent text-title-md"
                     />
                     <input
                         type="search"
                         value={query}
                         onChange={(e) => setQuery(e.target.value)}
                         placeholder="Cari kode kasus atau ruas jalan..."
-                        className="w-full rounded-full bg-navy/90 border border-dark-outline focus:border-teal-bright pl-10 pr-4 py-2.5 font-body text-body-sm text-white placeholder:text-dark-on-surface-variant focus:outline-none transition-colors"
+                        className="w-full rounded-full border border-light-outline-variant bg-light-surface-container py-2.5 pl-11 pr-4 font-body text-body-md text-light-on-surface shadow-sm placeholder:text-light-on-surface-variant focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent"
                     />
                 </div>
             </section>
 
             {/* 4-Column KPI Bento Strip */}
             <section className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-                <div className="rounded-xl bg-light-surface-container border border-soft-gray p-4 flex items-center justify-between">
+                <div className="rounded-lg bg-light-surface-container border border-light-outline-variant shadow-card p-4 flex items-center justify-between">
                     <div>
                         <p className="font-label text-label-sm text-light-on-surface-variant">Total Penugasan</p>
                         <p className="font-headline text-headline-lg text-navy tabular-nums mt-0.5">
                             {stats.total}
                         </p>
                     </div>
-                    <span className="w-10 h-10 rounded-xl bg-status-blue-bg text-status-blue-text flex items-center justify-center">
+                    <span className="w-10 h-10 rounded-md bg-status-blue-bg text-status-blue-text flex items-center justify-center">
             <Icon name="account_balance" className="text-title-md" />
           </span>
                 </div>
 
-                <div className="rounded-xl bg-light-surface-container border border-soft-gray p-4 flex items-center justify-between">
+                <div className="rounded-lg bg-light-surface-container border border-light-outline-variant shadow-card p-4 flex items-center justify-between">
                     <div>
                         <p className="font-label text-label-sm text-light-on-surface-variant">Perlu Tanggapan</p>
                         <p className="font-headline text-headline-lg text-status-amber-text tabular-nums mt-0.5">
                             {stats.waitingResponse}
                         </p>
                     </div>
-                    <span className="w-10 h-10 rounded-xl bg-status-amber-bg text-status-amber-text flex items-center justify-center">
+                    <span className="w-10 h-10 rounded-md bg-status-amber-bg text-status-amber-text flex items-center justify-center">
             <Icon name="forward_to_inbox" className="text-title-md" />
           </span>
                 </div>
 
-                <div className="rounded-xl bg-light-surface-container border border-soft-gray p-4 flex items-center justify-between">
+                <div className="rounded-lg bg-light-surface-container border border-light-outline-variant shadow-card p-4 flex items-center justify-between">
                     <div>
                         <p className="font-label text-label-sm text-light-on-surface-variant">Tindakan Korektif</p>
                         <p className="font-headline text-headline-lg text-status-purple-text tabular-nums mt-0.5">
                             {stats.correction}
                         </p>
                     </div>
-                    <span className="w-10 h-10 rounded-xl bg-status-purple-bg text-status-purple-text flex items-center justify-center">
+                    <span className="w-10 h-10 rounded-md bg-status-purple-bg text-status-purple-text flex items-center justify-center">
             <Icon name="construction" className="text-title-md" />
           </span>
                 </div>
 
-                <div className="rounded-xl bg-light-surface-container border border-soft-gray p-4 flex items-center justify-between">
+                <div className="rounded-lg bg-light-surface-container border border-light-outline-variant shadow-card p-4 flex items-center justify-between">
                     <div>
                         <p className="font-label text-label-sm text-light-on-surface-variant">Ditinjau / Selesai</p>
                         <p className="font-headline text-headline-lg text-status-green-text tabular-nums mt-0.5">
                             {stats.inReviewOrClosed}
                         </p>
                     </div>
-                    <span className="w-10 h-10 rounded-xl bg-status-green-bg text-status-green-text flex items-center justify-center">
+                    <span className="w-10 h-10 rounded-md bg-status-green-bg text-status-green-text flex items-center justify-center">
             <Icon name="task_alt" className="text-title-md" />
           </span>
                 </div>
@@ -152,7 +147,7 @@ function InstitutionWorkspace() {
                             onClick={() => setFilter(f.key)}
                             className={`shrink-0 rounded-full px-4 py-2 font-label text-label-md transition-all cursor-pointer ${
                                 active
-                                    ? "bg-deep-navy text-white shadow-sm"
+                                    ? "bg-light-primary text-light-on-primary shadow-sm"
                                     : "bg-light-surface-container border border-soft-gray text-light-on-surface-variant hover:border-teal hover:text-navy"
                             }`}
                         >
@@ -183,14 +178,14 @@ function InstitutionWorkspace() {
                             <Link
                                 key={c.id}
                                 href={`/institution/cases/${c.id}`}
-                                className="group rounded-2xl bg-light-surface-container border border-soft-gray hover:border-teal p-5 flex flex-col justify-between gap-4 transition-all hover:-translate-y-0.5 card-shadow-sm"
+                                className="group rounded-lg bg-light-surface-container border border-light-outline-variant shadow-card card-lift p-5 flex flex-col justify-between gap-4"
                             >
                                 <div className="flex flex-col gap-3">
                                     <div className="flex items-center justify-between gap-2">
                     <span className="font-mono text-mono-sm font-semibold text-teal bg-status-teal-bg px-2.5 py-0.5 rounded-md tabular-nums">
                       {c.caseNumber}
                     </span>
-                                        <CaseStatusBadge status={c.status} />
+                                        <CaseStatusBadge status={c.status} forwarded={c.forwarded} />
                                     </div>
 
                                     <div className="flex flex-col gap-1.5">

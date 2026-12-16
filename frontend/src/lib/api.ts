@@ -8,11 +8,13 @@ import type {
     Evidence,
     FullCaseWorkspaceResponse,
     InfoRequestDto,
+    NotificationDto,
     ProjectDetailResponse,
     ProjectSummary,
     PublicationStatus,
     PublicCaseDetailResponse,
     PublicCaseSummary,
+    PublicStatsResponse,
     PublicTimelineEvent,
     Resolution,
     Review,
@@ -122,20 +124,11 @@ export const authApi = {
         }),
     logout: () => request<void>("/auth/logout", { method: "POST" }),
     verifyEmail: (token: string) =>
-        request<{ message: string }>("/auth/verify-email", {
-            method: "POST",
-            json: { token },
-        }),
+        request<{ message: string }>("/auth/verify-email", { method: "POST", json: { token } }),
     resendVerification: (email: string) =>
-        request<{ message: string }>("/auth/resend-verification", {
-            method: "POST",
-            json: { email },
-        }),
+        request<{ message: string }>("/auth/resend-verification", { method: "POST", json: { email } }),
     forgotPassword: (email: string) =>
-        request<{ message: string }>("/auth/forgot-password", {
-            method: "POST",
-            json: { email },
-        }),
+        request<{ message: string }>("/auth/forgot-password", { method: "POST", json: { email } }),
     resetPassword: (token: string, newPassword: string) =>
         request<{ message: string }>("/auth/reset-password", {
             method: "POST",
@@ -154,6 +147,7 @@ export const publicApi = {
     getWorkItem: (id: string) => request<WorkItemDetailResponse>(`/work-items/${id}`),
     listPublishedCases: (projectId: string) =>
         request<PublicCaseSummary[]>(`/projects/${projectId}/cases`),
+    stats: () => request<PublicStatsResponse>("/public/stats"),
     getPublicCase: (id: string) => request<PublicCaseDetailResponse>(`/public/cases/${id}`),
     getPublicTimeline: (id: string) =>
         request<PublicTimelineEvent[]>(`/public/cases/${id}/timeline`),
@@ -172,6 +166,7 @@ export const citizenApi = {
         description: string;
         latitude?: number | null;
         longitude?: number | null;
+        locationText?: string | null;
     }) => request<CaseSummaryDto>("/cases", { method: "POST", json: payload }),
 
     myCases: () => request<CaseSummaryDto[]>("/cases/my"),
@@ -197,6 +192,8 @@ export const citizenApi = {
 export const reviewerApi = {
     queue: () => request<CaseSummaryDto[]>("/review/cases"),
     getCase: (id: string) => request<FullCaseWorkspaceResponse>(`/review/cases/${id}`),
+    reporterContact: (id: string) =>
+        request<{ name: string; email: string }>(`/review/cases/${id}/reporter-contact`),
 
     screen: (id: string, notes: string, moveToReview: boolean) =>
         request<CaseSummaryDto>(`/review/cases/${id}/screen`, {
@@ -344,4 +341,13 @@ export const adminApi = {
             method: "DELETE",
         }),
     listAuditLogs: () => request<AuditLogItem[]>("/admin/audit-logs"),
+};
+// ---------------------------------------------------------------------------
+// Notifications (all roles)
+// ---------------------------------------------------------------------------
+export const notificationApi = {
+    list: () => request<NotificationDto[]>("/notifications"),
+    unreadCount: () => request<{ count: number }>("/notifications/unread-count"),
+    markRead: (id: string) => request<void>(`/notifications/${id}/read`, { method: "POST" }),
+    markAllRead: () => request<void>("/notifications/read-all", { method: "POST" }),
 };

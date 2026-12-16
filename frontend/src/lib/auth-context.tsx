@@ -101,7 +101,7 @@ export function useAuth() {
 export const DEMO_ACCOUNTS = [
   {
     role: "CITIZEN" as const,
-    label: "Citizen",
+    label: "Warga",
     email: "citizen@jalanbukti.demo",
     icon: "person",
     badgeBg: "bg-status-teal-bg",
@@ -117,7 +117,7 @@ export const DEMO_ACCOUNTS = [
   },
   {
     role: "INSTITUTION" as const,
-    label: "Institution",
+    label: "Institusi",
     email: "institution@jalanbukti.demo",
     icon: "account_balance",
     badgeBg: "bg-status-purple-bg",

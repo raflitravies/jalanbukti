@@ -41,6 +41,8 @@ app:
     brevo-api-key: ${BREVO_API_KEY:}
     sender-email: ${BREVO_SENDER_EMAIL:}
     sender-name: ${BREVO_SENDER_NAME:JalanBukti}
+    enabled: ${MAIL_ENABLED:true}
+    log-bodies: ${MAIL_LOG_BODIES:false}
   jwt:
     secret: ${JWT_SECRET}
     expiration-ms: ${JWT_EXPIRATION:86400000}
