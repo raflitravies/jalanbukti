@@ -7,9 +7,7 @@ import { useAuth, roleHome, DEMO_ACCOUNTS, DEMO_PASSWORD } from "@/lib/auth-cont
 import { ApiError, authApi } from "@/lib/api";
 import type { UserResponse } from "@/types/api";
 import { Button, ErrorBanner, Icon, SuccessBanner, inputClass } from "@/components/ui";
-import { AuthLayout } from "@/components/auth-layout";
-
-type SignalState = "YELLOW" | "RED" | "GREEN";
+import { AuthLayout, type SignalState } from "@/components/auth-layout";
 
 const emptySubscribe = () => () => {};
 
@@ -108,7 +106,7 @@ export default function LoginPage() {
   const errRing = signal === "RED" ? "!border-brand-red focus:!ring-brand-red" : "";
 
   return (
-      <AuthLayout>
+      <AuthLayout signal={signal}>
         <div className="flex flex-col gap-gutter-sm">
           <h1 className="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface text-balance">
             Masuk ke <span className="text-accent">Platform Akuntabilitas.</span>
@@ -220,7 +218,7 @@ export default function LoginPage() {
             </h2>
           </div>
           <p className="font-body text-body-sm text-light-on-surface-variant">
-            Klik salah satu peran di bawah untuk mengisi form otomatis, lalu tekan "Masuk". Semua akun demo
+            Klik salah satu peran di bawah untuk mengisi form otomatis, lalu tekan &ldquo;Masuk&rdquo;. Semua akun demo
             memakai kata sandi yang sama: <span className="font-mono text-mono-sm text-accent">{DEMO_PASSWORD}</span>
           </p>
           <div className="grid grid-cols-2 gap-gutter-sm">
