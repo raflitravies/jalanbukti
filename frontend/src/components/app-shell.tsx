@@ -100,171 +100,192 @@ export function AppShell({
   }
 
   function isActive(href: string) {
+    if (href === "/") return pathname === "/";
     const isRootRole =
-      href === "/dashboard" || href === "/reviewer" || href === "/institution" || href === "/admin";
-    return isRootRole ? pathname === href : pathname === href || pathname.startsWith(href);
+        href === "/dashboard" || href === "/reviewer" || href === "/institution" || href === "/admin";
+    return isRootRole ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
   }
 
+  const homeActive = isActive("/");
+
   return (
-    <div className="min-h-screen bg-light-background flex flex-col">
-      {/* Top Navigation */}
-      <header className="sticky top-0 z-30 border-b border-light-outline-variant bg-light-surface-container">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-gutter-lg px-4 md:px-page-margin py-gutter-md">
-          <BrandMark href="/" subtitle="Akuntabilitas Publik" />
+      <div className="min-h-screen bg-light-background flex flex-col">
+        {/* Top Navigation */}
+        <header className="sticky top-0 z-30 border-b border-light-outline-variant bg-light-surface-container">
+          <div className="mx-auto flex max-w-7xl items-center justify-between gap-gutter-lg px-4 md:px-page-margin py-gutter-md">
+            <BrandMark href="/" subtitle="Akuntabilitas Publik" />
 
-          {!focusMode && nav.length > 0 && (
-            <nav className="hidden md:flex items-center gap-gutter-xl" aria-label="Navigasi ruang kerja">
-              <Link
-                href="/"
-                className="inline-flex items-center gap-gutter-xs font-label text-label-lg text-light-on-surface-variant transition-colors duration-state-change hover:text-light-primary"
-              >
-                <Icon name="home" className="text-title-md" />
-                <span>Home</span>
-              </Link>
-              {nav.map((item) => {
-                const active = isActive(item.href);
-                return (
+            {!focusMode && nav.length > 0 && (
+                <nav className="hidden md:flex items-center gap-gutter-xl" aria-label="Navigasi ruang kerja">
                   <Link
-                    key={item.href}
-                    href={item.href}
-                    className={`inline-flex items-center gap-gutter-xs font-label text-label-lg transition-colors duration-state-change ${
-                      active
-                        ? "text-light-primary"
-                        : "text-light-on-surface-variant hover:text-light-primary"
-                    }`}
+                      href="/"
+                      aria-current={homeActive ? "page" : undefined}
+                      className={`relative inline-flex items-center gap-gutter-xs py-1.5 font-label text-label-lg transition-colors duration-state-change ${
+                          homeActive
+                              ? "text-light-primary font-semibold"
+                              : "text-light-on-surface-variant hover:text-light-primary"
+                      }`}
                   >
-                    <Icon name={item.icon} className="text-title-md" />
-                    <span>{item.label}</span>
+                    <Icon name="home" className="text-title-md" />
+                    <span>Home</span>
+                    {homeActive && (
+                        <span className="absolute inset-x-0 -bottom-1 h-[2.5px] rounded-full bg-accent" />
+                    )}
                   </Link>
-                );
-              })}
-            </nav>
-          )}
+                  {nav.map((item) => {
+                    const active = isActive(item.href);
+                    return (
+                        <Link
+                            key={item.href}
+                            href={item.href}
+                            aria-current={active ? "page" : undefined}
+                            className={`relative inline-flex items-center gap-gutter-xs py-1.5 font-label text-label-lg transition-colors duration-state-change ${
+                                active
+                                    ? "text-light-primary font-semibold"
+                                    : "text-light-on-surface-variant hover:text-light-primary"
+                            }`}
+                        >
+                          <Icon name={item.icon} className="text-title-md" />
+                          <span>{item.label}</span>
+                          {active && (
+                              <span className="absolute inset-x-0 -bottom-1 h-[2.5px] rounded-full bg-accent" />
+                          )}
+                        </Link>
+                    );
+                  })}
+                </nav>
+            )}
 
-          {focusMode && (
-            <div className="flex items-center gap-gutter-sm">
-              <Link
-                href={backDest.href}
-                className="inline-flex items-center gap-2 rounded-full border border-light-outline-variant bg-light-surface-container px-4 py-2 font-label text-label-lg text-light-primary transition-colors duration-state-change hover:bg-accent-soft"
-              >
-                <Icon name="arrow_back" className="text-title-md text-accent" />
-                <span>{backDest.label}</span>
-              </Link>
-              <Link
-                href="/"
-                title="Home"
-                className="inline-flex items-center gap-2 rounded-full border border-light-outline-variant bg-light-surface-container px-4 py-2 font-label text-label-lg text-light-on-surface-variant transition-colors duration-state-change hover:bg-accent-soft hover:text-light-primary"
-              >
-                <Icon name="home" className="text-title-md" />
-                <span className="hidden sm:inline">Home</span>
-              </Link>
-            </div>
-          )}
+            {focusMode && (
+                <div className="flex items-center gap-gutter-sm">
+                  <Link
+                      href={backDest.href}
+                      className="inline-flex items-center gap-2 rounded-full border border-light-outline-variant bg-light-surface-container px-4 py-2 font-label text-label-lg text-light-primary transition-colors duration-state-change hover:bg-accent-soft"
+                  >
+                    <Icon name="arrow_back" className="text-title-md text-accent" />
+                    <span>{backDest.label}</span>
+                  </Link>
+                  <Link
+                      href="/"
+                      title="Home"
+                      className="inline-flex items-center gap-2 rounded-full border border-light-outline-variant bg-light-surface-container px-4 py-2 font-label text-label-lg text-light-on-surface-variant transition-colors duration-state-change hover:bg-accent-soft hover:text-light-primary"
+                  >
+                    <Icon name="home" className="text-title-md" />
+                    <span className="hidden sm:inline">Home</span>
+                  </Link>
+                </div>
+            )}
 
-          {!focusMode && (
-            <div className="flex items-center gap-gutter-sm">
-              {user && <NotificationBell />}
-              <button
-                type="button"
-                onClick={() => setConfirmLogoutOpen(true)}
-                title="Keluar"
-                className="inline-flex items-center justify-center gap-2 rounded-full border border-light-outline-variant bg-light-surface-container px-4 py-2 font-label text-label-lg text-light-primary transition-colors duration-state-change hover:bg-accent-soft cursor-pointer"
-              >
-                <Icon name="logout" className="text-title-md" />
-                <span className="hidden sm:inline">Keluar</span>
-              </button>
-            </div>
-          )}
-        </div>
+            {!focusMode && (
+                <div className="flex items-center gap-gutter-sm">
+                  {user && <NotificationBell />}
+                  <button
+                      type="button"
+                      onClick={() => setConfirmLogoutOpen(true)}
+                      title="Keluar"
+                      className="inline-flex items-center justify-center gap-2 rounded-full border border-light-outline-variant bg-light-surface-container px-4 py-2 font-label text-label-lg text-light-primary transition-colors duration-state-change hover:bg-accent-soft cursor-pointer"
+                  >
+                    <Icon name="logout" className="text-title-md" />
+                    <span className="hidden sm:inline">Keluar</span>
+                  </button>
+                </div>
+            )}
+          </div>
 
-        {/* Mobile nav row */}
-        {!focusMode && nav.length > 0 && (
-          <nav
-            aria-label="Navigasi ruang kerja (ponsel)"
-            className="md:hidden flex items-center gap-1 overflow-x-auto border-t border-light-outline-variant px-3 py-2"
-          >
-            <Link
-              href="/"
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 font-label text-label-md text-light-on-surface-variant transition-colors hover:bg-accent-soft hover:text-light-primary"
-            >
-              <Icon name="home" className="text-body-md" />
-              <span>Home</span>
-            </Link>
-            {nav.map((item) => {
-              const active = isActive(item.href);
-              return (
+          {/* Mobile nav row */}
+          {!focusMode && nav.length > 0 && (
+              <nav
+                  aria-label="Navigasi ruang kerja (ponsel)"
+                  className="md:hidden flex items-center gap-1 overflow-x-auto border-t border-light-outline-variant px-3 py-2"
+              >
                 <Link
-                  key={item.href}
-                  href={item.href}
-                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 font-label text-label-md transition-colors ${
-                    active
-                      ? "bg-light-primary text-light-on-primary"
-                      : "text-light-on-surface-variant hover:bg-accent-soft hover:text-light-primary"
-                  }`}
+                    href="/"
+                    aria-current={homeActive ? "page" : undefined}
+                    className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 font-label text-label-md transition-colors ${
+                        homeActive
+                            ? "bg-light-primary text-light-on-primary"
+                            : "text-light-on-surface-variant hover:bg-accent-soft hover:text-light-primary"
+                    }`}
                 >
-                  <Icon name={item.icon} className="text-body-md" />
-                  <span>{item.label}</span>
+                  <Icon name="home" className="text-body-md" />
+                  <span>Home</span>
                 </Link>
-              );
-            })}
-          </nav>
-        )}
-      </header>
+                {nav.map((item) => {
+                  const active = isActive(item.href);
+                  return (
+                      <Link
+                          key={item.href}
+                          href={item.href}
+                          aria-current={active ? "page" : undefined}
+                          className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 font-label text-label-md transition-colors ${
+                              active
+                                  ? "bg-light-primary text-light-on-primary"
+                                  : "text-light-on-surface-variant hover:bg-accent-soft hover:text-light-primary"
+                          }`}
+                      >
+                        <Icon name={item.icon} className="text-body-md" />
+                        <span>{item.label}</span>
+                      </Link>
+                  );
+                })}
+              </nav>
+          )}
+        </header>
 
-      {/* Main Content */}
-      <main key={pathname} className="animate-fade-up flex-1 mx-auto w-full max-w-7xl px-4 md:px-page-margin py-gutter-xl pb-section">
-        {children}
-      </main>
+        {/* Main Content */}
+        <main key={pathname} className="animate-fade-up flex-1 mx-auto w-full max-w-7xl px-4 md:px-page-margin py-gutter-xl pb-section">
+          {children}
+        </main>
 
-      <SiteFooter />
-      {confirmLogoutOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-brand-navy/60 p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="logout-modal-title"
-          onClick={() => !loggingOut && setConfirmLogoutOpen(false)}
-        >
-          <div
-            className="w-full max-w-sm rounded-lg bg-light-surface-container border border-light-outline-variant p-gutter-lg shadow-md flex flex-col gap-gutter-md"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-start gap-gutter-md">
+        <SiteFooter />
+        {confirmLogoutOpen && (
+            <div
+                className="fixed inset-0 z-50 flex items-center justify-center bg-brand-navy/60 p-4"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="logout-modal-title"
+                onClick={() => !loggingOut && setConfirmLogoutOpen(false)}
+            >
+              <div
+                  className="w-full max-w-sm rounded-lg bg-light-surface-container border border-light-outline-variant p-gutter-lg shadow-md flex flex-col gap-gutter-md"
+                  onClick={(e) => e.stopPropagation()}
+              >
+                <div className="flex items-start gap-gutter-md">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-status-red-bg text-brand-red">
                 <Icon name="logout" className="text-title-md" />
               </span>
-              <div className="flex flex-col gap-gutter-xs">
-                <h2 id="logout-modal-title" className="font-headline text-title-lg text-light-primary">
-                  Konfirmasi Keluar
-                </h2>
-                <p className="font-body text-body-sm text-light-on-surface-variant">
-                  Apakah Anda yakin ingin keluar dari akun{" "}
-                  {user?.name ? <strong className="text-light-primary">{user.name}</strong> : "ini"}?
-                </p>
+                  <div className="flex flex-col gap-gutter-xs">
+                    <h2 id="logout-modal-title" className="font-headline text-title-lg text-light-primary">
+                      Konfirmasi Keluar
+                    </h2>
+                    <p className="font-body text-body-sm text-light-on-surface-variant">
+                      Apakah Anda yakin ingin keluar dari akun{" "}
+                      {user?.name ? <strong className="text-light-primary">{user.name}</strong> : "ini"}?
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center justify-end gap-gutter-sm pt-gutter-xs">
+                  <button
+                      type="button"
+                      disabled={loggingOut}
+                      onClick={() => setConfirmLogoutOpen(false)}
+                      className="rounded-full border border-light-outline-variant bg-light-surface-container px-5 py-2 font-label text-label-lg text-light-primary transition-colors hover:bg-accent-soft cursor-pointer disabled:opacity-50"
+                  >
+                    Batal
+                  </button>
+                  <button
+                      type="button"
+                      disabled={loggingOut}
+                      onClick={handleConfirmLogout}
+                      className="inline-flex items-center gap-2 rounded-full bg-brand-red px-5 py-2 font-label text-label-lg text-white shadow-sm transition-all hover:brightness-90 cursor-pointer disabled:opacity-50"
+                  >
+                    <Icon name="logout" className="text-title-md" />
+                    <span>{loggingOut ? "Keluar..." : "Ya, Keluar"}</span>
+                  </button>
+                </div>
               </div>
             </div>
-            <div className="flex items-center justify-end gap-gutter-sm pt-gutter-xs">
-              <button
-                type="button"
-                disabled={loggingOut}
-                onClick={() => setConfirmLogoutOpen(false)}
-                className="rounded-full border border-light-outline-variant bg-light-surface-container px-5 py-2 font-label text-label-lg text-light-primary transition-colors hover:bg-accent-soft cursor-pointer disabled:opacity-50"
-              >
-                Batal
-              </button>
-              <button
-                type="button"
-                disabled={loggingOut}
-                onClick={handleConfirmLogout}
-                className="inline-flex items-center gap-2 rounded-full bg-brand-red px-5 py-2 font-label text-label-lg text-white shadow-sm transition-all hover:brightness-90 cursor-pointer disabled:opacity-50"
-              >
-                <Icon name="logout" className="text-title-md" />
-                <span>{loggingOut ? "Keluar..." : "Ya, Keluar"}</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
+        )}
+      </div>
   );
 }
