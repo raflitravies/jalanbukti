@@ -11,7 +11,7 @@ public final class EmailTemplates {
             <html lang="id"><body style="margin:0;padding:0;background:#F4F6FA;font-family:Arial,Helvetica,sans-serif;color:#1A1C1F;">
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F4F6FA;padding:24px 0;"><tr><td align="center">
             <table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;background:#FFFFFF;border:1px solid #D5DCE8;border-radius:16px;overflow:hidden;">
-            <tr><td style="background:#002A54;padding:20px 28px;color:#FFFFFF;font-size:20px;font-weight:700;">JalanBukti</td></tr>
+            <tr><td style="background:#002A54;padding:20px 28px;color:#FFFFFF;font-size:20px;font-weight:700;">Pantau Publik</td></tr>
             <tr><td style="padding:28px;">
             <h1 style="margin:0 0 12px;font-size:20px;color:#002A54;">{{HEADING}}</h1>
             <p style="margin:0 0 8px;font-size:15px;line-height:22px;">Halo {{NAME}},</p>

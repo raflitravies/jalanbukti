@@ -15,6 +15,57 @@ const WORK_ITEM_ICONS: Record<number, string> = {
   2: "add_road",
 };
 
+type ProblemTypeOption = { label: string; desc: string };
+
+// Jenis permasalahan spesifik per kategori pemeliharaan (kode work item proyek
+// "Pemeliharaan Infrastruktur Berkala" di DemoDataSeeder: WI-201..WI-205).
+// Opsi ini murni UI (tidak mengubah skema database/API) — lihat handleSubmit
+// untuk bagaimana nilainya diteruskan ke backend lewat deskripsi laporan.
+const CATEGORY_PROBLEM_TYPES: Record<string, ProblemTypeOption[]> = {
+  "WI-201": [
+    { label: "Pelapisan Ulang Permukaan Jalan", desc: "Pelapisan ulang aspal pada badan jalan utama." },
+    { label: "Penambalan Lubang dan Kerusakan Lokal", desc: "Penanganan lubang, ambles, dan titik-titik rusak pada badan jalan." },
+    { label: "Perbaikan Jalan Retak", desc: "Perbaikan permukaan jalan yang mengalami retakan." },
+    { label: "Lainnya / Belum Diketahui", desc: "Reviewer akan membantu menentukan bagian yang tepat." },
+  ],
+  "WI-202": [
+    { label: "Saluran Tersumbat", desc: "Saluran air tidak lancar karena sampah atau endapan." },
+    { label: "Penutup Drainase Rusak", desc: "Tutup saluran rusak, hilang, atau tidak rapat." },
+    { label: "Saluran Rusak", desc: "Dinding atau struktur saluran mengalami kerusakan." },
+    { label: "Air Meluap", desc: "Air meluap dari saluran saat hujan atau debit tinggi." },
+    { label: "Lainnya / Belum Diketahui", desc: "Reviewer akan membantu menentukan bagian yang tepat." },
+  ],
+  "WI-203": [
+    { label: "Ubin Trotoar Rusak", desc: "Ubin trotoar pecah, terangkat, atau tidak rata." },
+    { label: "Trotoar Terhalang", desc: "Jalur pejalan kaki terhalang oleh benda atau aktivitas tertentu." },
+    { label: "Ramp Difabel Rusak", desc: "Fasilitas akses bagi penyandang disabilitas mengalami kerusakan." },
+    { label: "Fasilitas Pejalan Kaki Rusak", desc: "Fasilitas pendukung pejalan kaki mengalami kerusakan." },
+    { label: "Lainnya / Belum Diketahui", desc: "Reviewer akan membantu menentukan bagian yang tepat." },
+  ],
+  "WI-204": [
+    { label: "Lampu Jalan Mati", desc: "Lampu penerangan jalan tidak menyala." },
+    { label: "Lampu Jalan Rusak", desc: "Unit atau komponen lampu mengalami kerusakan." },
+    { label: "Tiang PJU Rusak", desc: "Tiang penerangan jalan miring, keropos, atau rusak." },
+    { label: "Penerangan Kurang", desc: "Area jalan memiliki pencahayaan yang tidak memadai." },
+    { label: "Lainnya / Belum Diketahui", desc: "Reviewer akan membantu menentukan bagian yang tepat." },
+  ],
+  "WI-205": [
+    { label: "Marka Jalan Pudar", desc: "Marka jalan mulai memudar atau tidak terlihat jelas." },
+    { label: "Rambu Rusak", desc: "Rambu lalu lintas rusak atau tidak terbaca." },
+    { label: "Rambu Hilang", desc: "Rambu lalu lintas tidak tersedia pada lokasi yang diperlukan." },
+    { label: "Posisi Rambu Tidak Tepat", desc: "Posisi rambu tidak sesuai atau mengganggu fungsi informasinya." },
+    { label: "Lainnya / Belum Diketahui", desc: "Reviewer akan membantu menentukan bagian yang tepat." },
+  ],
+};
+
+const CATEGORY_ICON: Record<string, string> = {
+  "WI-201": "construction",
+  "WI-202": "water_drop",
+  "WI-203": "directions_walk",
+  "WI-204": "light_mode",
+  "WI-205": "signpost",
+};
+
 function CancelButton({
                         onClick,
                         disabled,
@@ -43,6 +94,7 @@ function SubmitReportFlow() {
   const [projectId, setProjectId] = useState<string>("");
   const [workItems, setWorkItems] = useState<WorkItemSummary[]>([]);
   const [workItemId, setWorkItemId] = useState<string>("");
+  const [problemType, setProblemType] = useState<string>("");
   const preselectedItem = useRef<string | null>(null);
 
   const [title, setTitle] = useState("");
@@ -57,6 +109,7 @@ function SubmitReportFlow() {
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState<{ caseNumber: string } | null>(null);
   const [failedUploads, setFailedUploads] = useState<string[]>([]);
+  const [rejectedPhotos, setRejectedPhotos] = useState<string[]>([]);
 
   useEffect(() => {
     publicApi
@@ -85,6 +138,7 @@ function SubmitReportFlow() {
           // Tidak ada pilihan default: warga harus memilih sendiri bagian jalan yang
           // bermasalah (kecuali item sudah ditentukan lewat tautan khusus/deep link).
           setWorkItemId(wanted?.id ?? "");
+          setProblemType("");
           if (wanted) setStep(2);
           preselectedItem.current = null;
         })
@@ -99,6 +153,15 @@ function SubmitReportFlow() {
       () => workItems.find((w) => w.id === workItemId),
       [workItems, workItemId]
   );
+  // Pilihan "jenis permasalahan" yang berlaku untuk bagian/kategori yang sedang
+  // dipilih. undefined kalau bagian ini tidak punya sub-kategori (mis. proyek
+  // ruas jalan spesifik yang bagiannya sudah cukup rinci sendiri).
+  const problemTypeOptions = selectedWorkItem ? CATEGORY_PROBLEM_TYPES[selectedWorkItem.code] : undefined;
+
+  function handleSelectWorkItem(id: string) {
+    setWorkItemId(id);
+    setProblemType(""); // reset: jangan simpan pilihan jenis permasalahan dari kategori sebelumnya
+  }
 
   function handleCancel() {
     if (typeof window !== "undefined" && window.history.length > 1) {
@@ -108,21 +171,41 @@ function SubmitReportFlow() {
     }
   }
 
+  const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
+
   function handleFiles(files: FileList | null) {
     if (!files) return;
-    const arr = Array.from(files).slice(0, 5 - photos.length);
-    setPhotos((prev) => [...prev, ...arr].slice(0, 5));
+    const candidates = Array.from(files).slice(0, 5 - photos.length);
+    const accepted: File[] = [];
+    const rejected: string[] = [];
+    for (const f of candidates) {
+      if (f.size > MAX_PHOTO_BYTES) {
+        rejected.push(f.name);
+      } else {
+        accepted.push(f);
+      }
+    }
+    setRejectedPhotos(rejected);
+    if (accepted.length > 0) {
+      setPhotos((prev) => [...prev, ...accepted].slice(0, 5));
+    }
   }
 
   async function handleSubmit() {
     setSubmitError(null);
     setSubmitting(true);
     try {
+      // Backend belum punya kolom tersendiri untuk "jenis permasalahan spesifik",
+      // jadi disertakan sebagai baris tambahan pada deskripsi supaya tetap tercatat
+      // dan terlihat oleh reviewer/dinas, tanpa perlu ubah skema database/API.
+      const fullDescription = problemType
+          ? `${description.trim()}\n\nJenis permasalahan spesifik: ${problemType}`
+          : description.trim();
       const created = await citizenApi.submitCase({
         projectId,
         workItemId,
         title: title.trim(),
-        description: description.trim(),
+        description: fullDescription,
         latitude: position ? position.lat : null,
         longitude: position ? position.lng : null,
         locationText: locationText.trim() || null,
@@ -234,7 +317,7 @@ function SubmitReportFlow() {
                             type="radio"
                             name="workItem"
                             checked={workItemId === w.id}
-                            onChange={() => setWorkItemId(w.id)}
+                            onChange={() => handleSelectWorkItem(w.id)}
                             className="mt-1 text-teal focus:ring-teal"
                         />
                         <div className="w-10 h-10 rounded-DEFAULT bg-status-teal-bg text-status-teal-text flex items-center justify-center shrink-0">
@@ -251,12 +334,59 @@ function SubmitReportFlow() {
                 </div>
               </section>
 
+              {problemTypeOptions && (
+                  <section className="flex flex-col gap-3">
+                    <div className="flex flex-col gap-0.5">
+                      <h2 className="font-label text-label-lg text-navy">3. Jenis Permasalahan</h2>
+                      <p className="font-body text-body-sm text-light-on-surface-variant">
+                        Pilih jenis permasalahan yang paling sesuai dengan kondisi di lapangan untuk kategori{" "}
+                        <span className="font-label">{selectedWorkItem?.name}</span>.
+                      </p>
+                    </div>
+                    <div className="flex flex-col gap-3" role="radiogroup" aria-label="Jenis permasalahan">
+                      {problemTypeOptions.map((opt) => {
+                        const isOther = opt.label.startsWith("Lainnya");
+                        return (
+                            <label
+                                key={opt.label}
+                                className={`rounded-xl bg-light-surface-container border-2 p-4 card-shadow-sm flex items-start gap-3.5 cursor-pointer ${
+                                    problemType === opt.label
+                                        ? "border-teal"
+                                        : isOther
+                                            ? "border-dashed border-light-outline"
+                                            : "border-soft-gray"
+                                }`}
+                            >
+                              <input
+                                  type="radio"
+                                  name="problemType"
+                                  checked={problemType === opt.label}
+                                  onChange={() => setProblemType(opt.label)}
+                                  className="mt-1 text-teal focus:ring-teal"
+                              />
+                              <div className="w-10 h-10 rounded-DEFAULT bg-status-teal-bg text-status-teal-text flex items-center justify-center shrink-0">
+                                <Icon
+                                    name={isOther ? "help" : CATEGORY_ICON[selectedWorkItem!.code] ?? "report"}
+                                    className="text-title-md"
+                                />
+                              </div>
+                              <div className="flex flex-col gap-0.5 flex-1">
+                                <span className="font-title text-title-md text-navy">{opt.label}</span>
+                                <span className="font-body text-body-sm text-light-on-surface-variant">{opt.desc}</span>
+                              </div>
+                            </label>
+                        );
+                      })}
+                    </div>
+                  </section>
+              )}
+
               <div className="flex gap-3 pt-1">
                 <CancelButton onClick={handleCancel} />
                 <Button
                     full
                     icon="arrow_forward"
-                    disabled={!projectId || !workItemId}
+                    disabled={!projectId || !workItemId || (!!problemTypeOptions && !problemType)}
                     onClick={() => setStep(2)}
                 >
                   Lanjutkan
@@ -354,6 +484,15 @@ function SubmitReportFlow() {
                     </div>
                 )}
 
+                {rejectedPhotos.length > 0 && (
+                    <p className="font-body text-body-sm text-status-red-text">
+                      {rejectedPhotos.length === 1
+                          ? `Foto "${rejectedPhotos[0]}" `
+                          : `${rejectedPhotos.length} foto (${rejectedPhotos.join(", ")}) `}
+                      melebihi 5MB dan tidak ditambahkan. Kompres atau pilih foto lain.
+                    </p>
+                )}
+
                 <span className="font-body text-body-sm text-light-on-surface-variant">
               Maksimal 5MB per foto (JPG, PNG, atau PDF).
             </span>
@@ -405,6 +544,14 @@ function SubmitReportFlow() {
                 </span>
                     <span className="font-body text-body-md text-navy">{selectedWorkItem?.name}</span>
                   </div>
+                  {problemType && (
+                      <div className="flex flex-col gap-0.5">
+                    <span className="font-label text-label-md text-light-on-surface-variant">
+                      Jenis Permasalahan
+                    </span>
+                        <span className="font-body text-body-md text-navy">{problemType}</span>
+                      </div>
+                  )}
                   <div className="flex flex-col gap-0.5">
                 <span className="font-label text-label-md text-light-on-surface-variant">
                   Judul &amp; Uraian

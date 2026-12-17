@@ -1,4 +1,4 @@
-// Thin typed REST client for the JalanBukti backend.
+// Thin typed REST client for the Pantau Publik backend.
 // Every call goes through the Next.js `/api/:path*` rewrite proxy (see next.config.ts),
 // so the browser only ever talks to its own origin and the HttpOnly auth cookie is
 // forwarded automatically by the browser (credentials: 'include').
@@ -8,8 +8,10 @@ import type {
     Evidence,
     FullCaseWorkspaceResponse,
     InfoRequestDto,
+    InstitutionFundInfo,
     NotificationDto,
     ProjectDetailResponse,
+    ProjectFundReport,
     ProjectSummary,
     PublicationStatus,
     PublicCaseDetailResponse,
@@ -147,10 +149,14 @@ export const publicApi = {
     getWorkItem: (id: string) => request<WorkItemDetailResponse>(`/work-items/${id}`),
     listPublishedCases: (projectId: string) =>
         request<PublicCaseSummary[]>(`/projects/${projectId}/cases`),
+    listPublishedCasesByWorkItem: (workItemId: string) =>
+        request<PublicCaseSummary[]>(`/work-items/${workItemId}/cases`),
     stats: () => request<PublicStatsResponse>("/public/stats"),
     getPublicCase: (id: string) => request<PublicCaseDetailResponse>(`/public/cases/${id}`),
     getPublicTimeline: (id: string) =>
         request<PublicTimelineEvent[]>(`/public/cases/${id}/timeline`),
+    getProjectFundReport: (projectId: string) =>
+        request<ProjectFundReport>(`/projects/${projectId}/fund-report`),
     evidenceFileUrl: (caseId: string, evidenceId: string) =>
         `${BASE}/cases/${caseId}/evidence/${evidenceId}/file`,
 };
@@ -184,6 +190,9 @@ export const citizenApi = {
 
     uploadEvidence: (caseId: string, file: File, description?: string) =>
         uploadFile<Evidence>(`/cases/${caseId}/evidence`, file, description),
+
+    deleteEvidence: (caseId: string, evidenceId: string) =>
+        request<void>(`/cases/${caseId}/evidence/${evidenceId}`, { method: "DELETE" }),
 };
 
 // ---------------------------------------------------------------------------
@@ -195,11 +204,12 @@ export const reviewerApi = {
     reporterContact: (id: string) =>
         request<{ name: string; email: string }>(`/review/cases/${id}/reporter-contact`),
 
-    screen: (id: string, notes: string, moveToReview: boolean) =>
-        request<CaseSummaryDto>(`/review/cases/${id}/screen`, {
+    notifyReporter: (id: string, subject: string, body: string) =>
+        request<void>(`/review/cases/${id}/notify-reporter`, {
             method: "POST",
-            json: { notes, moveToReview },
+            json: { subject, body },
         }),
+
 
     requestInformation: (id: string, requestText: string) =>
         request<CaseSummaryDto>(`/review/cases/${id}/request-information`, {
@@ -290,12 +300,51 @@ export const institutionApi = {
     uploadFollowUpEvidence: (caseId: string, file: File, description?: string) =>
         uploadFile<Evidence>(`/institution/cases/${caseId}/resolution-evidence`, file, description),
 
-    submitCorrectiveAction: (id: string, description: string, followUpEvidenceId?: string) =>
+    submitCorrectiveAction: (id: string, description: string, actualCost: number, followUpEvidenceId?: string) =>
         request<CaseSummaryDto>(`/institution/cases/${id}/resolution`, {
             method: "POST",
-            json: { description, followUpEvidenceId },
+            json: { description, followUpEvidenceId, actualCost },
+        }),
+
+    // ---- Manajemen anggaran proyek (institusi tidak bisa tambah/hapus proyek) ----
+    listProjects: () => request<ProjectSummary[]>("/institution/projects"),
+    getProject: (id: string) => request<ProjectDetailResponse>(`/institution/projects/${id}`),
+    getFundInfo: () => request<InstitutionFundInfo>("/institution/projects/funds"),
+    upsertFund: (totalAmount: number) =>
+        request<InstitutionFundInfo>("/institution/projects/funds", {
+            method: "PUT",
+            json: { totalAmount },
+        }),
+    allocateBudget: (projectId: string, amount: number) =>
+        request<ProjectSummary>(`/institution/projects/${projectId}/budget-allocation`, {
+            method: "PUT",
+            json: { amount },
+        }),
+
+    createWorkItem: (projectId: string, payload: WorkItemUpsertPayload) =>
+        request<WorkItemSummary>(`/institution/projects/${projectId}/work-items`, {
+            method: "POST",
+            json: payload,
+        }),
+    updateWorkItem: (projectId: string, workItemId: string, payload: WorkItemUpsertPayload) =>
+        request<WorkItemSummary>(`/institution/projects/${projectId}/work-items/${workItemId}`, {
+            method: "PUT",
+            json: payload,
+        }),
+    deleteWorkItem: (projectId: string, workItemId: string) =>
+        request<void>(`/institution/projects/${projectId}/work-items/${workItemId}`, {
+            method: "DELETE",
         }),
 };
+
+export interface WorkItemUpsertPayload {
+    code: string;
+    name: string;
+    description: string;
+    locationDescription?: string | null;
+    plannedScope?: string | null;
+    displayOrder: number;
+}
 
 export type { Resolution };
 
@@ -340,7 +389,8 @@ export const adminApi = {
         request<{ id: string; deleted: boolean }>(`/admin/users/${id}`, {
             method: "DELETE",
         }),
-    listAuditLogs: () => request<AuditLogItem[]>("/admin/audit-logs"),
+    listAuditLogs: (page = 0, size = 50) =>
+        request<AuditLogItem[]>(`/admin/audit-logs?page=${page}&size=${size}`),
 };
 // ---------------------------------------------------------------------------
 // Notifications (all roles)

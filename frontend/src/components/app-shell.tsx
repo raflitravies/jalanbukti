@@ -31,6 +31,7 @@ const REVIEWER_NAV: NavItem[] = [
 
 const INSTITUTION_NAV: NavItem[] = [
   { href: "/institution", label: "Tugas Dinas", icon: "account_balance" },
+  { href: "/institution/projects", label: "Kelola Proyek", icon: "edit_road" },
   { href: "/projects", label: "Proyek", icon: "folder_open" },
   { href: "/account", label: "Akun", icon: "person" },
 ];

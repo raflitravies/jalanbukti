@@ -133,6 +133,66 @@ public class EvidenceService {
         }
     }
 
+    @Transactional
+    public void deleteCitizenEvidence(UUID caseId, UUID evidenceId, AuthenticatedUser actor) {
+        CaseEntity c = caseRepository.findById(caseId)
+                .orElseThrow(() -> new BusinessException(
+                        HttpStatus.NOT_FOUND, "CASE_NOT_FOUND", "Kasus tidak ditemukan."
+                ));
+
+        if (!c.getReporterId().equals(actor.id())) {
+            throw new BusinessException(
+                    HttpStatus.FORBIDDEN, "ACCESS_DENIED", "Hanya pelapor kasus yang dapat menghapus bukti."
+            );
+        }
+
+        if (c.getStatus() == CaseStatus.CLOSED) {
+            throw new BusinessException(
+                    HttpStatus.CONFLICT,
+                    "CASE_CLOSED",
+                    "Kasus sudah ditutup; bukti tidak dapat dihapus lagi."
+            );
+        }
+
+        Evidence ev = evidenceRepository.findById(evidenceId)
+                .filter(e -> e.getCaseId().equals(caseId))
+                .orElseThrow(() -> new BusinessException(
+                        HttpStatus.NOT_FOUND, "EVIDENCE_NOT_FOUND", "Bukti tidak ditemukan."
+                ));
+
+        if (!ev.getSubmittedBy().equals(actor.id())) {
+            throw new BusinessException(
+                    HttpStatus.FORBIDDEN,
+                    "ACCESS_DENIED",
+                    "Anda hanya dapat menghapus bukti yang Anda unggah sendiri."
+            );
+        }
+
+        long citizenEvidenceCount = evidenceRepository.findAllByCaseIdOrderBySubmittedAtAsc(caseId).stream()
+                .filter(e -> "CITIZEN_SUBMITTED".equals(e.getEvidenceSource()))
+                .count();
+        if (citizenEvidenceCount <= 1) {
+            throw new BusinessException(
+                    HttpStatus.CONFLICT,
+                    "MINIMUM_EVIDENCE_REQUIRED",
+                    "Laporan harus memiliki minimal 1 foto bukti; tidak dapat menghapus bukti terakhir."
+            );
+        }
+
+        storageService.delete(ev.getStoragePath());
+        evidenceRepository.delete(ev);
+
+        eventRepository.save(new CaseEvent(
+                caseId,
+                actor.id(),
+                "EVIDENCE_DELETED",
+                "Pelapor menghapus foto bukti (" + ev.getFileName() + ").",
+                null,
+                null,
+                Visibility.PRIVATE
+        ));
+    }
+
     public LoadedEvidenceFile loadAuthorizedFile(UUID caseId, UUID evidenceId, AuthenticatedUser principal) {
         CaseEntity c = caseRepository.findById(caseId)
                 .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "CASE_NOT_FOUND", "Kasus tidak ditemukan."));

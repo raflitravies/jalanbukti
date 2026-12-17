@@ -39,9 +39,32 @@ export interface ProjectSummary {
   contractValue: number;
   startDate: string;
   endDate: string;
+  publicationStatus: string;
   dataOrigin: string;
   sourceReference: string;
   verificationNote: string;
+  budgetLocked: boolean;
+}
+
+export interface InstitutionFundInfo {
+  fiscalYear: number;
+  totalAmount: number;
+  allocatedAmount: number;
+  remainingAmount: number;
+}
+
+export interface ProjectFundReportEntry {
+  caseNumber: string;
+  caseTitle: string;
+  submittedAt: string;
+  actualCost: number;
+}
+
+export interface ProjectFundReport {
+  budget: number;
+  totalSpent: number;
+  remaining: number;
+  entries: ProjectFundReportEntry[];
 }
 
 export interface WorkItemSummary {
@@ -83,6 +106,7 @@ export interface CaseSummaryDto {
   longitude: number | null;
   locationText: string | null;
   forwarded: boolean;
+  institutionName: string | null;
 }
 
 export interface InfoRequestDto {
@@ -160,6 +184,7 @@ export interface Resolution {
   institutionUserId: string;
   description: string;
   followUpEvidenceId: string | null;
+  actualCost: number | null;
   visibility: Visibility;
   publicationStatus: PublicationStatus;
   submittedAt: string;

@@ -1,12 +1,12 @@
 import { PageFrame } from "@/components/page-frame";
 import { PageHeader } from "@/components/ui";
 
-export const metadata = { title: "Kebijakan Privasi - JalanBukti" };
+export const metadata = { title: "Kebijakan Privasi - Pantau Publik" };
 
 export default function Page() {
   return (
     <PageFrame width="narrow">
-      <PageHeader eyebrow="Informasi" title="Kebijakan Privasi" subtitle="Terakhir diperbarui: Desember 2026. Dokumen ini adalah draf untuk versi demonstrasi JalanBukti." />
+      <PageHeader eyebrow="Informasi" title="Kebijakan Privasi" subtitle="Terakhir diperbarui: Desember 2026. Dokumen ini adalah draf untuk versi demonstrasi Pantau Publik." />
 
       <section className="flex flex-col gap-2">
         <h2 className="font-headline text-headline-sm text-light-primary">Data yang kami kumpulkan</h2>
@@ -30,7 +30,7 @@ export default function Page() {
       </section>
       <section className="flex flex-col gap-2">
         <h2 className="font-headline text-headline-sm text-light-primary">Kontak</h2>
-        <p className="font-body text-body-md text-light-on-surface-variant text-pretty">Pertanyaan tentang privasi dapat disampaikan kepada pengelola JalanBukti melalui halaman Tentang Kami.</p>
+        <p className="font-body text-body-md text-light-on-surface-variant text-pretty">Pertanyaan tentang privasi dapat disampaikan kepada pengelola Pantau Publik melalui halaman Tentang Kami.</p>
       </section>
     </PageFrame>
   );

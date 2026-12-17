@@ -1,25 +1,44 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { use } from "react";
 import Link from "next/link";
 import { publicApi } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
-import type { WorkItemDetailResponse } from "@/types/api";
+import type { WorkItemDetailResponse, PublicCaseSummary } from "@/types/api";
+import { MapView } from "@/components/map/map-view";
 import { PageFrame } from "@/components/page-frame";
-import { Card, ErrorBanner, Icon, LoadingState, LinkButton, PageHeader } from "@/components/ui";
+import { Card, EmptyState, ErrorBanner, Icon, LoadingState, LinkButton, PageHeader } from "@/components/ui";
 
 export default function WorkItemDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const { user, loading: authLoading } = useAuth();
   const [data, setData] = useState<WorkItemDetailResponse | null>(null);
+  const [cases, setCases] = useState<PublicCaseSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  const mapMarkers = useMemo(
+    () =>
+      (cases ?? [])
+        .filter((c) => c.latitude != null && c.longitude != null)
+        .map((c) => ({
+          id: c.id,
+          lat: c.latitude as number,
+          lng: c.longitude as number,
+          title: `${c.caseNumber}: ${c.title}`,
+          subtitle: c.locationText ?? undefined,
+          href: `/public/cases/${c.id}`,
+          done: c.status === "CLOSED",
+        })),
+    [cases]
+  );
 
   useEffect(() => {
     publicApi
       .getWorkItem(id)
       .then(setData)
       .catch((e) => setError(e.message ?? "Item pekerjaan tidak ditemukan."));
+    publicApi.listPublishedCasesByWorkItem(id).then(setCases).catch(() => setCases([]));
   }, [id]);
 
   if (error) {
@@ -69,6 +88,34 @@ export default function WorkItemDetailPage({ params }: { params: Promise<{ id: s
             </div>
           </div>
         </Card>
+
+        <section className="flex flex-col gap-3">
+          <h2 className="font-headline text-headline-sm text-navy">Kasus Terpublikasi untuk Item Ini</h2>
+          {mapMarkers.length > 0 && <MapView markers={mapMarkers} heightClass="h-72" />}
+          {!cases || cases.length === 0 ? (
+            <EmptyState
+              icon="fact_check"
+              title="Belum ada kasus terpublikasi"
+              description="Kasus yang telah disetujui untuk publikasi pada item pekerjaan ini akan muncul di sini."
+            />
+          ) : (
+            <div className="flex flex-col gap-2">
+              {cases.map((c) => (
+                <Link key={c.id} href={`/public/cases/${c.id}`}>
+                  <Card className="flex items-center justify-between gap-3 card-lift">
+                    <div className="flex flex-col gap-0.5 min-w-0">
+                      <span className="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">
+                        {c.caseNumber}
+                      </span>
+                      <span className="font-title text-title-md text-navy truncate">{c.title}</span>
+                    </div>
+                    <Icon name="chevron_right" className="text-title-md text-light-on-surface-variant shrink-0" />
+                  </Card>
+                </Link>
+              ))}
+            </div>
+          )}
+        </section>
 
         {authLoading ? null : !user ? (
           <LinkButton

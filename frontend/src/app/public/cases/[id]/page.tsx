@@ -4,7 +4,7 @@ import { CaseLocationCard } from "@/components/map/case-location-card";
 import { useEffect, useState } from "react";
 import { use } from "react";
 import { publicApi } from "@/lib/api";
-import type { PublicCaseDetailResponse } from "@/types/api";
+import type { PublicCaseDetailResponse, PublicEvidenceItem } from "@/types/api";
 import { PageFrame } from "@/components/page-frame";
 import { Card, EmptyState, ErrorBanner, Icon, LoadingState, PageHeader } from "@/components/ui";
 import { CaseStatusBadge, OutcomeBadge, roleLabel } from "@/components/badges";
@@ -21,6 +21,52 @@ const EVENT_ICON: Record<string, string> = {
   CORRECTIVE_ACTION_SUBMITTED: "handyman",
   CASE_CLOSED: "task_alt",
 };
+
+function PublicEvidenceCard({ caseId, ev }: { caseId: string; ev: PublicEvidenceItem }) {
+  const fileUrl = publicApi.evidenceFileUrl(caseId, ev.id);
+  const isImage = ev.fileType.startsWith("image/");
+
+  return (
+    <Card className="flex flex-col gap-2.5 overflow-hidden">
+      {isImage ? (
+        <a
+          href={fileUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="block rounded-lg overflow-hidden bg-light-surface-container border border-soft-gray aspect-video"
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={fileUrl}
+            alt={ev.description || ev.fileName}
+            className="w-full h-full object-cover hover:scale-105 transition-transform"
+          />
+        </a>
+      ) : (
+        <a
+          href={fileUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="rounded-lg bg-light-surface-container border border-soft-gray aspect-video flex flex-col items-center justify-center gap-1.5 text-teal hover:bg-light-secondary-container/40 transition-colors"
+        >
+          <Icon name="picture_as_pdf" className="text-headline-md" />
+          <span className="font-label text-label-sm">Buka Dokumen PDF</span>
+        </a>
+      )}
+      <div className="flex items-center gap-2">
+        <Icon name="description" className="text-title-md text-teal shrink-0" />
+        <span className="font-title text-title-md text-navy truncate">{ev.fileName}</span>
+      </div>
+      <p className="font-body text-body-sm text-light-on-surface-variant">
+        {ev.description ?? "Tidak ada deskripsi."}
+      </p>
+      <div className="flex items-center justify-between font-mono text-mono-sm text-light-on-surface-variant pt-2 border-t border-light-outline-variant">
+        <span>{formatDateTime(ev.submittedAt)}</span>
+        <span>{formatBytes(ev.fileSize)}</span>
+      </div>
+    </Card>
+  );
+}
 
 export default function PublicCaseDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -49,6 +95,19 @@ export default function PublicCaseDetailPage({ params }: { params: Promise<{ id:
   }
 
   const { caseInfo, closureReason, evidences, institutionResponses, resolutions, timeline } = data;
+
+  const isPhoto = (ev: PublicEvidenceItem) => ev.fileType.startsWith("image/");
+
+  const beforeAll = evidences.filter((ev) => ev.evidenceSource === "CITIZEN_SUBMITTED");
+  const afterAll = evidences.filter((ev) => ev.evidenceSource === "INSTITUTION_SUBMITTED");
+  const beforePhotos = beforeAll.filter(isPhoto);
+  const beforeDocs = beforeAll.filter((ev) => !isPhoto(ev));
+  const afterPhotos = afterAll.filter(isPhoto);
+  const afterDocs = afterAll.filter((ev) => !isPhoto(ev));
+  const otherEvidences = evidences.filter(
+    (ev) => ev.evidenceSource !== "CITIZEN_SUBMITTED" && ev.evidenceSource !== "INSTITUTION_SUBMITTED"
+  );
+  const supportingDocs = [...beforeDocs, ...afterDocs];
 
   return (
     <PageFrame width="wide">
@@ -140,24 +199,58 @@ export default function PublicCaseDetailPage({ params }: { params: Promise<{ id:
 
         {evidences.length > 0 && (
           <section className="flex flex-col gap-3">
-            <h2 className="font-headline text-headline-sm text-navy">Bukti Terpublikasi</h2>
-            <div className="grid gap-3 sm:grid-cols-2">
-              {evidences.map((ev) => (
-                <Card key={ev.id} className="flex flex-col gap-2">
-                  <div className="flex items-center gap-2">
-                    <Icon name="description" className="text-title-md text-teal" />
-                    <span className="font-title text-title-md text-navy truncate">{ev.fileName}</span>
-                  </div>
-                  <p className="font-body text-body-sm text-light-on-surface-variant">
-                    {ev.description ?? "Tidak ada deskripsi."}
-                  </p>
-                  <div className="flex items-center justify-between font-mono text-mono-sm text-light-on-surface-variant pt-2 border-t border-light-outline-variant">
-                    <span>{ev.evidenceSource}</span>
-                    <span>{formatBytes(ev.fileSize)}</span>
-                  </div>
-                </Card>
-              ))}
+            <h2 className="font-headline text-headline-sm text-navy">Bukti Terpublikasi: Sebelum &amp; Sesudah</h2>
+            <p className="font-body text-body-sm text-light-on-surface-variant">
+              Foto dari pelapor (kondisi sebelum ditangani) dibandingkan dengan foto dari institusi
+              setelah perbaikan dilaksanakan. Dokumen non-foto (mis. berita acara) ditampilkan terpisah
+              di bagian &quot;Dokumen Pendukung&quot; di bawah.
+            </p>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="flex flex-col gap-3">
+                <span className="self-start inline-flex items-center gap-1.5 rounded-full bg-status-amber-bg text-status-amber-text px-3 py-1 font-label text-label-sm">
+                  <Icon name="flag" className="text-body-md" />
+                  Sebelum (Laporan Warga)
+                </span>
+                {beforePhotos.length === 0 ? (
+                  <EmptyState icon="photo_camera" title="Belum ada foto dari pelapor" />
+                ) : (
+                  beforePhotos.map((ev) => <PublicEvidenceCard key={ev.id} caseId={caseInfo.id} ev={ev} />)
+                )}
+              </div>
+              <div className="flex flex-col gap-3">
+                <span className="self-start inline-flex items-center gap-1.5 rounded-full bg-status-green-bg text-status-green-text px-3 py-1 font-label text-label-sm">
+                  <Icon name="task_alt" className="text-body-md" />
+                  Sesudah (Institusi)
+                </span>
+                {afterPhotos.length === 0 ? (
+                  <EmptyState icon="construction" title="Belum ada foto perbaikan dari institusi" />
+                ) : (
+                  afterPhotos.map((ev) => <PublicEvidenceCard key={ev.id} caseId={caseInfo.id} ev={ev} />)
+                )}
+              </div>
             </div>
+
+            {otherEvidences.length > 0 && (
+              <div className="grid gap-3 sm:grid-cols-2 pt-2">
+                {otherEvidences.map((ev) => (
+                  <PublicEvidenceCard key={ev.id} caseId={caseInfo.id} ev={ev} />
+                ))}
+              </div>
+            )}
+
+            {supportingDocs.length > 0 && (
+              <div className="flex flex-col gap-3 pt-2 border-t border-light-outline-variant">
+                <span className="self-start inline-flex items-center gap-1.5 rounded-full bg-light-surface-container-low text-light-on-surface-variant px-3 py-1 font-label text-label-sm">
+                  <Icon name="description" className="text-body-md" />
+                  Dokumen Pendukung (bukan foto)
+                </span>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {supportingDocs.map((ev) => (
+                    <PublicEvidenceCard key={ev.id} caseId={caseInfo.id} ev={ev} />
+                  ))}
+                </div>
+              </div>
+            )}
           </section>
         )}
 

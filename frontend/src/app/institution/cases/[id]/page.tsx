@@ -4,7 +4,7 @@ import { CaseLocationCard } from "@/components/map/case-location-card";
 import { useEffect, useState } from "react";
 import { use } from "react";
 import { RoleGuard } from "@/components/role-guard";
-import { institutionApi, ApiError } from "@/lib/api";
+import { institutionApi, publicApi, ApiError } from "@/lib/api";
 import type { FullCaseWorkspaceResponse } from "@/types/api";
 import {
   Button,
@@ -12,16 +12,19 @@ import {
   ErrorBanner,
   Field,
   Icon,
+  inputClass,
   LoadingState,
   PageHeader,
   SuccessBanner,
   textareaClass,
 } from "@/components/ui";
 import { CaseStatusBadge, OutcomeBadge, PublicationBadge } from "@/components/badges";
-import { formatBytes, formatDateTime } from "@/lib/format";
+import { formatBytes, formatCurrency, formatDateTime } from "@/lib/format";
 
 const EVENT_ICON: Record<string, string> = {
   CASE_SUBMITTED: "flag",
+  EVIDENCE_UPLOADED: "attach_file",
+  EVIDENCE_DELETED: "delete",
   CASE_SCREENED: "fact_check",
   CASE_FORWARDED: "send",
   INFORMATION_REQUESTED: "help",
@@ -41,6 +44,7 @@ function InstitutionCaseDetail({ id }: { id: string }) {
   const [responseText, setResponseText] = useState("");
   const [correctiveDescription, setCorrectiveDescription] = useState("");
   const [followUpEvidenceId, setFollowUpEvidenceId] = useState<string | undefined>(undefined);
+  const [actualCost, setActualCost] = useState<string>("");
 
   function load() {
     institutionApi
@@ -67,6 +71,10 @@ function InstitutionCaseDetail({ id }: { id: string }) {
   }
 
   async function handleUploadEvidence(file: File) {
+    if (file.size > 5 * 1024 * 1024) {
+      setError(`Foto "${file.name}" melebihi 5MB dan tidak diunggah. Kompres atau pilih foto lain.`);
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
@@ -199,15 +207,37 @@ function InstitutionCaseDetail({ id }: { id: string }) {
                       placeholder="Jelaskan bahwa perbaikan telah selesai dikerjakan beserta detailnya..."
                   />
                     </Field>
+                    <Field label="Total Biaya Pengeluaran (Rp)">
+                      <input
+                          type="number"
+                          min={0}
+                          value={actualCost}
+                          onChange={(e) => setActualCost(e.target.value)}
+                          placeholder="Contoh: 45000000"
+                          className={inputClass}
+                      />
+                    </Field>
+                    <p className="font-body text-body-sm text-light-on-surface-variant">
+                      Biaya ini akan mengurangi sisa anggaran proyek dan ditampilkan sebagai laporan realisasi
+                      dana publik setelah disetujui reviewer.
+                    </p>
                     <Button
                         icon="task_alt"
-                        disabled={busy || !correctiveDescription.trim() || !followUpEvidenceId}
+                        disabled={
+                            busy ||
+                            !correctiveDescription.trim() ||
+                            !followUpEvidenceId ||
+                            !actualCost.trim() ||
+                            Number(actualCost) < 0 ||
+                            Number.isNaN(Number(actualCost))
+                        }
                         onClick={() =>
                             run(
                                 () =>
                                     institutionApi.submitCorrectiveAction(
                                         id,
                                         correctiveDescription.trim(),
+                                        Number(actualCost),
                                         followUpEvidenceId
                                     ),
                                 "Konfirmasi penyelesaian berhasil dikirim ke reviewer."
@@ -242,8 +272,36 @@ function InstitutionCaseDetail({ id }: { id: string }) {
             {evidences.length > 0 && (
                 <section className="flex flex-col gap-3">
                   <h2 className="font-headline text-headline-sm text-navy">Bukti ({evidences.length})</h2>
-                  {evidences.map((ev) => (
+                  {evidences.map((ev) => {
+                    const fileUrl = publicApi.evidenceFileUrl(caseInfo.id, ev.id);
+                    const isImage = ev.fileType.startsWith("image/");
+                    return (
                       <Card key={ev.id} className="flex flex-col gap-2">
+                        {isImage ? (
+                            <a
+                                href={fileUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="block rounded-lg overflow-hidden bg-light-surface-container border border-soft-gray aspect-video max-h-56"
+                            >
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img
+                                  src={fileUrl}
+                                  alt={ev.description || ev.fileName}
+                                  className="w-full h-full object-cover hover:scale-105 transition-transform"
+                              />
+                            </a>
+                        ) : (
+                            <a
+                                href={fileUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="rounded-lg bg-light-surface-container border border-soft-gray aspect-video flex flex-col items-center justify-center gap-1.5 text-teal hover:bg-light-secondary-container/40 transition-colors"
+                            >
+                              <Icon name="picture_as_pdf" className="text-headline-md" />
+                              <span className="font-label text-label-sm">Buka Dokumen PDF</span>
+                            </a>
+                        )}
                         <div className="flex items-center justify-between gap-3">
                           <div className="flex items-center gap-2 min-w-0">
                             <Icon name="description" className="text-title-md text-teal shrink-0" />
@@ -256,7 +314,8 @@ function InstitutionCaseDetail({ id }: { id: string }) {
                           <span>{formatBytes(ev.fileSize)}</span>
                         </div>
                       </Card>
-                  ))}
+                    );
+                  })}
                 </section>
             )}
 
@@ -280,9 +339,16 @@ function InstitutionCaseDetail({ id }: { id: string }) {
                   {resolutions.map((r) => (
                       <Card key={r.id} className="flex flex-col gap-1">
                         <p className="font-body text-body-md text-charcoal">{r.description}</p>
-                        <span className="font-body text-body-sm text-light-on-surface-variant">
-                    {formatDateTime(r.submittedAt)}
-                  </span>
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                          <span className="font-body text-body-sm text-light-on-surface-variant">
+                            {formatDateTime(r.submittedAt)}
+                          </span>
+                          {r.actualCost != null && (
+                              <span className="font-label text-label-sm text-teal tabular-nums">
+                                Biaya: {formatCurrency(r.actualCost)}
+                              </span>
+                          )}
+                        </div>
                       </Card>
                   ))}
                 </section>

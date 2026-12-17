@@ -6,4 +6,5 @@ import java.util.UUID;
 
 public interface WorkItemRepository extends JpaRepository<WorkItem, UUID> {
     List<WorkItem> findAllByProjectIdOrderByDisplayOrderAsc(UUID projectId);
+    long countByProjectId(UUID projectId);
 }

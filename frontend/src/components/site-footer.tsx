@@ -26,7 +26,7 @@ export function SiteFooter() {
       </div>
       <div className="border-t border-light-primary-container">
         <p className="mx-auto max-w-7xl px-4 md:px-page-margin py-gutter-md font-body text-body-sm text-light-inverse-primary">
-          © 2026 JalanBukti • Bandar Lampung, Provinsi Lampung • Data pada versi demo ini bersifat simulasi.
+          © 2026 Pantau Publik • Kota Semarang, Provinsi Jawa Tengah • Data pada versi demo ini bersifat simulasi.
         </p>
       </div>
     </footer>

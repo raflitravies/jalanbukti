@@ -10,9 +10,26 @@ import { usePublicStats, percent } from "@/lib/use-public-stats";
 import { SiteFooter } from "@/components/site-footer";
 import { useAuth, roleHome } from "@/lib/auth-context";
 
-const HERO_IMG = "/images/hero-road.svg";
+const HERO_IMG = "/images/semarang-kota-malam.jpg";
 
-const CARD_IMGS = ["/images/project-1.svg", "/images/project-2.svg", "/images/project-3.svg"];
+const CARD_IMGS = [
+  "/images/kategori-jalan.jpg",
+  "/images/kategori-drainase.jpg",
+  "/images/kategori-trotoar.jpg",
+  "/images/kategori-pju.jpg",
+  "/images/kategori-rambu-marka.jpg",
+];
+
+// Pemetaan foto per proyek berdasarkan kategori pekerjaan utamanya, supaya
+// tiap card menampilkan foto yang sesuai temanya (bukan sekadar urutan).
+const PROJECT_IMG: Record<string, string> = {
+  "JB-2026-001": "/images/kategori-jalan.jpg",
+  "JB-2026-002": "/images/kategori-umum.jpg",
+  "JB-2026-003": "/images/kategori-drainase.jpg",
+  "JB-2026-004": "/images/kategori-trotoar.jpg",
+  "JB-2026-005": "/images/kategori-pju.jpg",
+  "JB-2026-006": "/images/kategori-rambu-marka.jpg",
+};
 
 function formatCompactRupiah(amount: number) {
   if (amount >= 1_000_000_000) {
@@ -49,21 +66,34 @@ export default function LandingPage() {
 
       <main className="flex-1">
         {/* Hero */}
-        <section id="beranda" className="bg-light-surface-container border-b border-light-outline-variant">
-          <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-gutter-xl px-4 md:px-page-margin py-section lg:grid-cols-12">
-            <div className="flex flex-col items-start gap-gutter-lg lg:col-span-6">
+        <section id="beranda" className="relative isolate overflow-hidden border-b border-light-outline-variant">
+          {/* Foto latar penuh (full-bleed) */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={HERO_IMG}
+            alt="Pemandangan udara kawasan kota pada malam hari, salah satu kawasan yang dipantau Pantau Publik"
+            className="absolute inset-0 h-full w-full object-cover object-center"
+          />
+          {/* Scrim gradasi: teks tetap terbaca, foto tetap terlihat di sisi kanan */}
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-gradient-to-r from-light-surface-container via-light-surface-container/90 to-light-surface-container/25"
+          />
+
+          <div className="relative mx-auto flex min-h-[480px] max-w-7xl items-center px-4 md:px-page-margin py-section lg:min-h-[600px]">
+            <div className="flex flex-col items-start gap-gutter-lg lg:max-w-3xl">
               <div className="inline-flex items-center gap-gutter-sm rounded-full bg-accent-soft px-3.5 py-1.5 text-light-primary">
                 <span className="inline-block h-2 w-2 rounded-full bg-accent" role="status" aria-label="Pemantauan aktif" />
                 <span className="font-label text-label-sm">Platform Akuntabilitas Infrastruktur</span>
               </div>
 
               <h1 className="font-display text-display-lg-mobile md:text-display-lg text-light-on-surface text-balance">
-                Ketemu <span className="text-accent">Ketidaksesuaian.</span> Sampaikan Bukti.{" "}
+                Temukan <span className="text-accent">Ketidaksesuaian.</span> Sampaikan Bukti.{" "}
                 <span className="text-light-primary">Pantau Tindak Lanjut.</span>
               </h1>
 
               <p className="font-body text-body-lg text-light-on-surface-variant max-w-prose text-pretty">
-                Platform transparansi infrastruktur publik yang menghubungkan warga, pemeriksa, dan
+                Platform transparansi infrastruktur publik yang menghubungkan warga, reviewer, dan
                 institusi dalam satu alur akuntabilitas terbuka.
               </p>
 
@@ -83,7 +113,7 @@ export default function LandingPage() {
                 </Link>
               </div>
 
-              <div className="grid w-full grid-cols-3 gap-gutter-md border-t border-light-outline-variant pt-gutter-lg">
+              <div className="grid w-full max-w-lg grid-cols-3 gap-gutter-md border-t border-light-outline-variant pt-gutter-lg">
                 {[
                   { v: stats ? stats.totalCases.toLocaleString("id-ID") : "–", l: "Laporan Warga" },
                   { v: stats ? percent(stats.screenedCases, stats.totalCases) : "–", l: "Lolos Screening" },
@@ -94,36 +124,6 @@ export default function LandingPage() {
                     <span className="font-body text-body-sm text-light-on-surface-variant">{m.l}</span>
                   </div>
                 ))}
-              </div>
-            </div>
-
-            <div className="relative lg:col-span-6">
-              <div className="overflow-hidden rounded-xl border border-light-outline-variant bg-light-surface-container-low shadow-card-hover">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={HERO_IMG}
-                  alt="Pemeriksa infrastruktur jalan meninjau kualitas aspal menggunakan tablet di lapangan"
-                  className="aspect-[4/3] w-full object-cover"
-                />
-              </div>
-              <div className="mt-gutter-md flex items-center justify-between gap-gutter-md rounded-lg border border-light-outline-variant bg-light-surface-container p-gutter-md shadow-sm md:absolute md:-bottom-6 md:left-6 md:right-6 md:mt-0">
-                <div className="flex items-center gap-gutter-md">
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-light-primary text-light-on-primary">
-                    <Icon name="verified" className="text-title-lg" />
-                  </div>
-                  <div className="flex flex-col">
-                    <span className="font-title text-title-md text-light-on-surface">Contoh: Inspeksi Lapangan Ruas JB-01</span>
-                    <span className="font-body text-body-sm text-light-on-surface-variant">
-                      Pembaruan bukti foto &amp; titik koordinat
-                    </span>
-                  </div>
-                </div>
-                <span
-                  role="status"
-                  className="inline-flex shrink-0 items-center rounded-full bg-success-container px-3 py-1 font-label text-label-sm text-on-success-container"
-                >
-                  Contoh
-                </span>
               </div>
             </div>
           </div>
@@ -152,7 +152,7 @@ export default function LandingPage() {
 
             {projects.length > 0 ? (
               <div className="stagger grid grid-cols-1 items-stretch gap-gutter-lg md:grid-cols-3">
-                {projects.slice(0, 3).map((p, i) => (
+                {projects.slice(0, 6).map((p, i) => (
                   <Link
                     key={p.id}
                     href={`/projects/${p.id}`}
@@ -161,7 +161,7 @@ export default function LandingPage() {
                     <div className="aspect-video w-full overflow-hidden bg-light-surface-container-low">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
-                        src={CARD_IMGS[i % CARD_IMGS.length]}
+                        src={PROJECT_IMG[p.projectCode] ?? CARD_IMGS[i % CARD_IMGS.length]}
                         alt={p.name}
                         className="h-full w-full object-cover"
                       />
@@ -218,7 +218,7 @@ export default function LandingPage() {
             >
               <Icon name="info" className="text-title-lg text-accent shrink-0" />
               <span className="font-body text-body-md">
-                Simulasi demo — data proyek di atas menampilkan alur pelaporan dan verifikasi publik JalanBukti.
+                Simulasi demo — data proyek di atas menampilkan alur pelaporan dan verifikasi publik Pantau Publik.
               </span>
             </div>
           </div>

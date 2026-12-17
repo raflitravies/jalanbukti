@@ -22,6 +22,7 @@ import { formatDateTime } from "@/lib/format";
 const EVENT_ICON: Record<string, string> = {
   CASE_SUBMITTED: "flag",
   EVIDENCE_UPLOADED: "attach_file",
+  EVIDENCE_DELETED: "delete",
   CASE_SCREENED: "fact_check",
   CASE_FORWARDED: "send",
   INFORMATION_REQUESTED: "help",
@@ -40,6 +41,7 @@ function CitizenCaseDetail({ id }: { id: string }) {
   const [justAnswered, setJustAnswered] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [uploadMsg, setUploadMsg] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   function load() {
     citizenApi
@@ -67,8 +69,13 @@ function CitizenCaseDetail({ id }: { id: string }) {
   }
 
   async function handleUpload(file: File) {
+    if (file.size > 5 * 1024 * 1024) {
+      setError(`Foto "${file.name}" melebihi 5MB dan tidak diunggah. Kompres atau pilih foto lain.`);
+      return;
+    }
     setUploading(true);
     setUploadMsg(null);
+    setError(null);
     try {
       await citizenApi.uploadEvidence(id, file);
       setUploadMsg("Bukti tambahan berhasil diunggah.");
@@ -77,6 +84,20 @@ function CitizenCaseDetail({ id }: { id: string }) {
       setError(e instanceof ApiError ? e.message : "Gagal mengunggah bukti.");
     } finally {
       setUploading(false);
+    }
+  }
+
+  async function handleDeleteEvidence(evidenceId: string, fileName: string) {
+    if (!window.confirm(`Hapus foto bukti "${fileName}"? Tindakan ini tidak dapat dibatalkan.`)) return;
+    setDeletingId(evidenceId);
+    setError(null);
+    try {
+      await citizenApi.deleteEvidence(id, evidenceId);
+      load();
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : "Gagal menghapus foto bukti.");
+    } finally {
+      setDeletingId(null);
     }
   }
 
@@ -107,6 +128,16 @@ function CitizenCaseDetail({ id }: { id: string }) {
               <p className="font-body text-body-md text-light-primary">
                 <span className="font-label text-label-md">Status saat ini: </span>
                 {caseStatusHint(caseInfo.status, caseInfo.forwarded).text}
+              </p>
+            </div>
+        )}
+
+        {caseInfo.forwarded && caseInfo.institutionName && (
+            <div className="flex items-center gap-3 rounded-md border border-light-outline-variant bg-light-surface-container px-4 py-3">
+              <Icon name="account_balance" className="text-title-md text-teal shrink-0" />
+              <p className="font-body text-body-md text-charcoal">
+                <span className="font-label text-label-md">Ditangani oleh: </span>
+                {caseInfo.institutionName}
               </p>
             </div>
         )}
@@ -199,9 +230,15 @@ function CitizenCaseDetail({ id }: { id: string }) {
                   </Card>
               ) : (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    {evidences.map((ev) => {
+                    {(() => {
+                      const citizenEvidenceCount = evidences.filter(
+                          (e) => e.evidenceSource === "CITIZEN_SUBMITTED"
+                      ).length;
+                      return evidences.map((ev) => {
                       const fileUrl = publicApi.evidenceFileUrl(caseInfo.id, ev.id);
                       const isImage = ev.fileType.startsWith("image/");
+                      const isLastCitizenEvidence =
+                          ev.evidenceSource === "CITIZEN_SUBMITTED" && citizenEvidenceCount <= 1;
 
                       return (
                           <Card key={ev.id} className="p-3 flex flex-col gap-2.5 overflow-hidden">
@@ -247,9 +284,27 @@ function CitizenCaseDetail({ id }: { id: string }) {
                               </div>
                               <PublicationBadge status={ev.publicationStatus} />
                             </div>
+                            {caseInfo.status !== "CLOSED" && (
+                                isLastCitizenEvidence ? (
+                                    <p className="font-body text-body-sm text-light-on-surface-variant italic">
+                                      Ini satu-satunya foto bukti laporan Anda, tidak dapat dihapus.
+                                    </p>
+                                ) : (
+                                    <button
+                                        type="button"
+                                        onClick={() => handleDeleteEvidence(ev.id, ev.fileName)}
+                                        disabled={deletingId === ev.id}
+                                        className="inline-flex items-center justify-center gap-1.5 rounded-full border border-brand-red/30 bg-status-red-bg px-3 py-1.5 font-label text-label-sm text-brand-red hover:bg-brand-red hover:text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed self-start"
+                                    >
+                                      <Icon name="delete" className="text-body-md" />
+                                      {deletingId === ev.id ? "Menghapus..." : "Hapus Foto"}
+                                    </button>
+                                )
+                            )}
                           </Card>
                       );
-                    })}
+                      });
+                    })()}
                   </div>
               )}
             </section>

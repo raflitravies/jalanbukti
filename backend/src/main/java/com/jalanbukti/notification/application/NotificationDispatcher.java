@@ -134,9 +134,9 @@ public class NotificationDispatcher {
             String url = frontendOrigin + link;
             String text = title + "\n\n" + message + "\n\nBuka: " + url;
             String html = EmailTemplates.layout(
-                    title, user.getName(), message, "Buka di JalanBukti", url,
-                    "Email ini dikirim otomatis oleh JalanBukti karena ada pembaruan pada laporan yang terkait dengan Anda.");
-            emailService.send(user.getEmail(), "[JalanBukti] " + title, text, html);
+                    title, user.getName(), message, "Buka di Pantau Publik", url,
+                    "Email ini dikirim otomatis oleh Pantau Publik karena ada pembaruan pada laporan yang terkait dengan Anda.");
+            emailService.send(user.getEmail(), "[Pantau Publik] " + title, text, html);
         });
     }
 }

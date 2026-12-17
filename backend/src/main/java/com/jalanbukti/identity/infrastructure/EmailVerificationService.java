@@ -31,14 +31,14 @@ public class EmailVerificationService {
     public EmailVerificationService(
             @Value("${app.mail.brevo-api-key:}") String brevoApiKey,
             @Value("${app.mail.sender-email:}") String senderEmail,
-            @Value("${app.mail.sender-name:JalanBukti}") String senderName,
+            @Value("${app.mail.sender-name:Pantau Publik}") String senderName,
             @Value("${app.frontend-origin:http://localhost:3000}") String frontendUrl) {
         this.restClient = RestClient.builder()
                 .baseUrl("https://api.brevo.com/v3")
                 .build();
         this.brevoApiKey = brevoApiKey == null ? "" : brevoApiKey.trim();
         this.senderEmail = senderEmail == null ? "" : senderEmail.trim();
-        this.senderName = (senderName == null || senderName.isBlank()) ? "JalanBukti" : senderName.trim();
+        this.senderName = (senderName == null || senderName.isBlank()) ? "Pantau Publik" : senderName.trim();
         this.frontendUrl = frontendUrl.replaceAll("/+$", "");
     }
 
@@ -63,9 +63,9 @@ public class EmailVerificationService {
         String safeName = escapeHtml(recipientName);
         String html = """
                 <div style="font-family:sans-serif;max-width:520px;margin:0 auto;color:#0F172A">
-                  <h2 style="color:#0E1B2A">Verifikasi Akun JalanBukti</h2>
+                  <h2 style="color:#0E1B2A">Verifikasi Akun Pantau Publik</h2>
                   <p>Halo <strong>%s</strong>,</p>
-                  <p>Terima kasih telah mendaftar sebagai Warga Pelapor di JalanBukti. Klik tombol di bawah untuk mengaktifkan akun Anda (berlaku 24 jam):</p>
+                  <p>Terima kasih telah mendaftar sebagai Warga Pelapor di Pantau Publik. Klik tombol di bawah untuk mengaktifkan akun Anda (berlaku 24 jam):</p>
                   <p style="margin:24px 0">
                     <a href="%s" style="background:#237A75;color:#ffffff;padding:12px 24px;border-radius:999px;text-decoration:none;font-weight:600;display:inline-block">
                       Verifikasi Email Sekarang
@@ -75,16 +75,16 @@ public class EmailVerificationService {
                 </div>
                 """.formatted(safeName, verifyLink, verifyLink);
 
-        sendHtmlEmail(recipientEmail, recipientName, "Verifikasi Email Akun JalanBukti", html, verifyLink);
+        sendHtmlEmail(recipientEmail, recipientName, "Verifikasi Email Akun Pantau Publik", html, verifyLink);
     }
 
     public void sendPasswordResetEmail(String toEmail, String name, String rawToken) {
         String resetUrl = frontendUrl + "/reset-password?token=" + rawToken;
-        String subject = "Atur Ulang Kata Sandi Akun JalanBukti";
+        String subject = "Atur Ulang Kata Sandi Akun Pantau Publik";
         String html = """
                 <div style="font-family:Inter,Arial,sans-serif;max-width:520px;margin:0 auto;padding:24px;color:#0E1B2A">
                   <h2 style="margin:0 0 12px">Halo %s,</h2>
-                  <p style="line-height:1.6">Kami menerima permintaan untuk mengatur ulang kata sandi akun JalanBukti Anda. Klik tombol di bawah untuk membuat kata sandi baru (berlaku 1 jam):</p>
+                  <p style="line-height:1.6">Kami menerima permintaan untuk mengatur ulang kata sandi akun Pantau Publik Anda. Klik tombol di bawah untuk membuat kata sandi baru (berlaku 1 jam):</p>
                   <p style="margin:24px 0">
                     <a href="%s" style="background:#1F7A75;color:#ffffff;text-decoration:none;padding:12px 24px;border-radius:999px;font-weight:600;display:inline-block">
                       Atur Ulang Kata Sandi

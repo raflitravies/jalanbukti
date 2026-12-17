@@ -141,8 +141,15 @@ public class CitizenCaseController {
     public List<CaseSummaryDto> listMyCases(@AuthenticationPrincipal AuthenticatedUser principal) {
         return caseRepository.findAllByReporterIdOrderByCreatedAtDesc(principal.id())
                 .stream()
-                .map(CaseSummaryDto::from)
+                .map(c -> CaseSummaryDto.from(c, institutionNameOf(c)))
                 .toList();
+    }
+
+    private String institutionNameOf(CaseEntity c) {
+        if (c.getInstitutionId() == null) {
+            return null;
+        }
+        return userRepository.findById(c.getInstitutionId()).map(u -> u.getName()).orElse(null);
     }
 
     @GetMapping("/{id}")
@@ -176,7 +183,9 @@ public class CitizenCaseController {
 
         List<CaseEvent> events = eventRepository.findAllByCaseIdOrderByCreatedAtAsc(id);
 
-        return new CitizenCaseDetailResponse(CaseSummaryDto.from(c), evidences, infoReqs, events);
+        return new CitizenCaseDetailResponse(
+                CaseSummaryDto.from(c, institutionNameOf(c)), evidences, infoReqs, events
+        );
     }
 
     @GetMapping("/{id}/information-requests")

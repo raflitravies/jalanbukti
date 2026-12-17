@@ -20,6 +20,6 @@ export interface MapProps {
   value?: LatLng | null;
   onPick?: (pos: LatLng) => void;
   heightClass?: string;
-  /** Pusat awal bila belum ada titik (default: Bandar Lampung). */
+  /** Pusat awal bila belum ada titik (default: Kota Semarang). */
   center?: [number, number];
 }

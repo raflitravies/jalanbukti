@@ -61,6 +61,44 @@ public class PublicDisclosureController {
         );
     }
 
+    @GetMapping("/work-items/{workItemId}/cases")
+    public List<PublicCaseSummary> listPublishedCasesByWorkItem(@PathVariable UUID workItemId) {
+        return jdbc.query("""
+            SELECT c.id, c.case_number, c.project_id, c.work_item_id,
+                   w.code AS work_item_code, w.name AS work_item_name,
+                   c.title, c.description, c.status, c.outcome,
+                   c.created_at, c.closed_at,
+                   c.latitude, c.longitude, c.location_text
+            FROM cases c
+            JOIN projects p ON p.id = c.project_id
+            JOIN work_items w ON w.id = c.work_item_id
+            WHERE c.work_item_id = ?
+              AND p.publication_status = 'APPROVED'
+              AND c.publication_status = 'APPROVED'
+            ORDER BY c.case_number ASC
+            """,
+                (rs, rowNum) -> new PublicCaseSummary(
+                        UUID.fromString(rs.getString("id")),
+                        rs.getString("case_number"),
+                        UUID.fromString(rs.getString("project_id")),
+                        UUID.fromString(rs.getString("work_item_id")),
+                        rs.getString("work_item_code"),
+                        rs.getString("work_item_name"),
+                        rs.getString("title"),
+                        rs.getString("description"),
+                        rs.getString("status"),
+                        rs.getString("outcome"),
+                        toInstant(rs.getTimestamp("created_at")),
+                        toInstant(rs.getTimestamp("closed_at")),
+                        "SIMULATED CASE DATA",
+                        nullableDouble(rs, "latitude"),
+                        nullableDouble(rs, "longitude"),
+                        rs.getString("location_text")
+                ),
+                workItemId
+        );
+    }
+
     @GetMapping("/public/cases/{id}")
     public PublicCaseDetailResponse getPublicCaseDetail(@PathVariable UUID id) {
         List<PublicCaseSummary> rows = jdbc.query("""

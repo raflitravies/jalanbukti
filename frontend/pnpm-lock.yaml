@@ -8,10 +8,7 @@ importers:
 
   .:
     dependencies:
-      '@fontsource/mulish':
-        specifier: ^5.3.1
-        version: 5.3.1
-      '@fontsource/radio-canada-big':
+      '@fontsource/plus-jakarta-sans':
         specifier: ^5.3.1
         version: 5.3.1
       '@fontsource/red-hat-mono':
@@ -182,11 +179,8 @@ packages:
     resolution: {integrity: sha512-IkO+/KEUvwbVpiURZg+P7zF74z5Jxe0UgJxVni+RtoHQ6IZieXaO02kmadomap/q+l6bc/jdPGGqTjhuZnuz1Q==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=24}
 
-  '@fontsource/mulish@5.3.1':
-    resolution: {integrity: sha512-W8ZrGEzA0bb7WtdX4yG0lP5cWj+6dpmqLwEB0ScQfWrSP8Dbc8tHak0fGWIgNnTnBrMcRckIelhszUKJPvv0gQ==}
-
-  '@fontsource/radio-canada-big@5.3.1':
-    resolution: {integrity: sha512-U/eFR1bvjbUqLeIOHc42BXrV0gP/+yiF2jW5s0bNS51GUvgsTaNqcuSfjr2JurLAw4qScAvFSYPJcfQMzDH2Ow==}
+  '@fontsource/plus-jakarta-sans@5.3.1':
+    resolution: {integrity: sha512-69CJHuzGRXTqjLASkPMomwWcv/DBC34jMnQulLyag+2hjfFtcCg8MwRcCgquIVRPx99AZq3rqvKBDOu8a/WCaQ==}
 
   '@fontsource/red-hat-mono@5.3.1':
     resolution: {integrity: sha512-ewJJJjI17rLigzVLubUK46rE7zwArQRuklFFS5NC01lAk5OZ5r03krGSY1ijHLG/SBK76qottHSH/KKgN1Ej1Q==}
@@ -2172,9 +2166,7 @@ snapshots:
       '@eslint/core': 1.2.1
       levn: 0.4.1
 
-  '@fontsource/mulish@5.3.1': {}
-
-  '@fontsource/radio-canada-big@5.3.1': {}
+  '@fontsource/plus-jakarta-sans@5.3.1': {}
 
   '@fontsource/red-hat-mono@5.3.1': {}
 

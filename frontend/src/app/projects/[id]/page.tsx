@@ -1,34 +1,18 @@
 "use client";
 
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState } from "react";
 import { use } from "react";
 import Link from "next/link";
 import { publicApi } from "@/lib/api";
-import type { ProjectDetailResponse, PublicCaseSummary } from "@/types/api";
-import { MapView } from "@/components/map/map-view";
+import type { ProjectDetailResponse, ProjectFundReport } from "@/types/api";
 import { PageFrame } from "@/components/page-frame";
 import { Card, EmptyState, ErrorBanner, Icon, LoadingState, PageHeader } from "@/components/ui";
-import { formatCurrency, formatDate } from "@/lib/format";
+import { formatCurrency, formatDate, formatDateTime } from "@/lib/format";
 
 export default function ProjectDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const [data, setData] = useState<ProjectDetailResponse | null>(null);
-  const [cases, setCases] = useState<PublicCaseSummary[] | null>(null);
-  const mapMarkers = useMemo(
-    () =>
-      (cases ?? [])
-        .filter((c) => c.latitude != null && c.longitude != null)
-        .map((c) => ({
-          id: c.id,
-          lat: c.latitude as number,
-          lng: c.longitude as number,
-          title: `${c.caseNumber}: ${c.title}`,
-          subtitle: c.locationText ?? undefined,
-          href: `/public/cases/${c.id}`,
-          done: c.status === "CLOSED",
-        })),
-    [cases]
-  );
+  const [fundReport, setFundReport] = useState<ProjectFundReport | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -36,7 +20,10 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
       .getProject(id)
       .then(setData)
       .catch((e) => setError(e.message ?? "Proyek tidak ditemukan."));
-    publicApi.listPublishedCases(id).then(setCases).catch(() => setCases([]));
+    publicApi
+      .getProjectFundReport(id)
+      .then(setFundReport)
+      .catch(() => setFundReport(null));
   }, [id]);
 
   if (error) {
@@ -95,8 +82,76 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
           </Card>
         </div>
 
+        {fundReport && (
+          <section className="flex flex-col gap-3">
+            <div className="flex flex-col gap-0.5">
+              <h2 className="font-headline text-headline-sm text-navy">Laporan Realisasi Dana</h2>
+              <p className="font-body text-body-sm text-light-on-surface-variant">
+                Rincian anggaran proyek dan pengeluaran yang sudah diverifikasi serta dipublikasikan oleh
+                reviewer untuk setiap laporan warga yang telah diperbaiki.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <Card className="flex flex-col gap-0.5">
+                <span className="font-label text-label-sm text-light-on-surface-variant">Total Anggaran</span>
+                <span className="font-headline text-title-lg text-navy tabular-nums">
+                  {formatCurrency(fundReport.budget)}
+                </span>
+              </Card>
+              <Card className="flex flex-col gap-0.5">
+                <span className="font-label text-label-sm text-light-on-surface-variant">Total Terpakai</span>
+                <span className="font-headline text-title-lg text-teal tabular-nums">
+                  {formatCurrency(fundReport.totalSpent)}
+                </span>
+              </Card>
+              <Card className="flex flex-col gap-0.5">
+                <span className="font-label text-label-sm text-light-on-surface-variant">Sisa Dana</span>
+                <span
+                  className={`font-headline text-title-lg tabular-nums ${
+                    fundReport.remaining < 0 ? "text-brand-red" : "text-navy"
+                  }`}
+                >
+                  {formatCurrency(fundReport.remaining)}
+                </span>
+              </Card>
+            </div>
+
+            {fundReport.entries.length === 0 ? (
+              <EmptyState
+                icon="receipt_long"
+                title="Belum ada realisasi dana"
+                description="Belum ada laporan yang diperbaiki dan dipublikasikan dengan rincian biaya untuk proyek ini."
+              />
+            ) : (
+              <div className="flex flex-col gap-2">
+                {fundReport.entries.map((e, i) => (
+                  <Card key={`${e.caseNumber}-${i}`} className="flex items-center justify-between gap-3">
+                    <div className="flex flex-col gap-0.5 min-w-0">
+                      <span className="font-mono text-mono-sm text-teal tabular-nums">{e.caseNumber}</span>
+                      <span className="font-title text-title-sm text-navy truncate">{e.caseTitle}</span>
+                      <span className="font-body text-body-sm text-light-on-surface-variant">
+                        {formatDateTime(e.submittedAt)}
+                      </span>
+                    </div>
+                    <span className="font-label text-label-lg text-navy tabular-nums shrink-0">
+                      {formatCurrency(e.actualCost)}
+                    </span>
+                  </Card>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+
         <section className="flex flex-col gap-3">
-          <h2 className="font-headline text-headline-sm text-navy">Item Pekerjaan</h2>
+          <div className="flex flex-col gap-0.5">
+            <h2 className="font-headline text-headline-sm text-navy">Item Pekerjaan</h2>
+            <p className="font-body text-body-sm text-light-on-surface-variant">
+              Pilih salah satu item pekerjaan untuk melihat kasus terpublikasi yang sesuai dengan kelompok
+              item pekerjaan tersebut.
+            </p>
+          </div>
           {workItems.length === 0 ? (
             <EmptyState icon="construction" title="Belum ada item pekerjaan" />
           ) : (
@@ -114,34 +169,6 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
                     <p className="font-body text-body-sm text-light-on-surface-variant line-clamp-2">
                       {w.locationDescription}
                     </p>
-                  </Card>
-                </Link>
-              ))}
-            </div>
-          )}
-        </section>
-
-        <section className="flex flex-col gap-3">
-          <h2 className="font-headline text-headline-sm text-navy">Kasus Terpublikasi</h2>
-          {mapMarkers.length > 0 && <MapView markers={mapMarkers} heightClass="h-80" />}
-          {!cases || cases.length === 0 ? (
-            <EmptyState
-              icon="fact_check"
-              title="Belum ada kasus terpublikasi"
-              description="Kasus yang telah disetujui untuk publikasi akan muncul di sini."
-            />
-          ) : (
-            <div className="flex flex-col gap-2">
-              {cases.map((c) => (
-                <Link key={c.id} href={`/public/cases/${c.id}`}>
-                  <Card className="flex items-center justify-between gap-3 card-lift">
-                    <div className="flex flex-col gap-0.5 min-w-0">
-                      <span className="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">
-                        {c.caseNumber}
-                      </span>
-                      <span className="font-title text-title-md text-navy truncate">{c.title}</span>
-                    </div>
-                    <Icon name="chevron_right" className="text-title-md text-light-on-surface-variant shrink-0" />
                   </Card>
                 </Link>
               ))}

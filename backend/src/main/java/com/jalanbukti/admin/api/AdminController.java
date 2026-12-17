@@ -246,7 +246,12 @@ public class AdminController {
     }
 
     @GetMapping("/audit-logs")
-    public List<AuditLogItem> listAuditLogs() {
+    public List<AuditLogItem> listAuditLogs(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "100") int size) {
+        int safeSize = Math.min(Math.max(size, 1), 200);
+        int safePage = Math.max(page, 0);
+        int offset = safePage * safeSize;
         return jdbc.query("""
             SELECT * FROM (
                 SELECT e.id, c.case_number, u.name AS actor_name, u.role AS actor_role,
@@ -263,7 +268,7 @@ public class AdminController {
                 JOIN users u ON u.id = a.actor_id
             ) x
             ORDER BY created_at DESC
-            LIMIT 100
+            LIMIT ? OFFSET ?
             """,
                 (rs, rowNum) -> {
                     Timestamp ts = rs.getTimestamp("created_at");
@@ -279,7 +284,8 @@ public class AdminController {
                             rs.getString("visibility"),
                             ts != null ? ts.toInstant() : null
                     );
-                }
+                },
+                safeSize, offset
         );
     }
 }

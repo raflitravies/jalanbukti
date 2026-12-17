@@ -11,21 +11,19 @@ import type { Metadata } from "next";
 // yang dibatasi. Paket @fontsource tidak terima beda — filenya sudah ada di
 // node_modules begitu "pnpm install" selesai.
 import "material-symbols/outlined.css";
-import "@fontsource/mulish/600.css";
-import "@fontsource/mulish/700.css";
-import "@fontsource/mulish/800.css";
-import "@fontsource/radio-canada-big/400.css";
-import "@fontsource/radio-canada-big/500.css";
-import "@fontsource/radio-canada-big/600.css";
-import "@fontsource/radio-canada-big/700.css";
+import "@fontsource/plus-jakarta-sans/400.css";
+import "@fontsource/plus-jakarta-sans/500.css";
+import "@fontsource/plus-jakarta-sans/600.css";
+import "@fontsource/plus-jakarta-sans/700.css";
+import "@fontsource/plus-jakarta-sans/800.css";
 import "@fontsource/red-hat-mono/500.css";
 import "./globals.css";
 import { AuthProvider } from "@/lib/auth-context";
 
 export const metadata: Metadata = {
-  title: "JalanBukti — Platform Akuntabilitas Infrastruktur Publik",
+  title: "Pantau Publik — Platform Akuntabilitas Infrastruktur Publik",
   description:
-    "JalanBukti menghubungkan warga, reviewer independen, dan institusi untuk melacak laporan infrastruktur publik secara transparan dan dapat dipertanggungjawabkan.",
+    "Pantau Publik menghubungkan warga, reviewer independen, dan institusi untuk melacak laporan infrastruktur publik secara transparan dan dapat dipertanggungjawabkan.",
 };
 
 export default function RootLayout({

@@ -5,7 +5,7 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import type { MapMarker, MapProps } from "./map-types";
 
-const DEFAULT_CENTER: [number, number] = [-5.4294, 105.261];
+const DEFAULT_CENTER: [number, number] = [-6.9824, 110.4096];
 
 function pinIcon(done?: boolean) {
   return L.divIcon({

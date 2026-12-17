@@ -18,11 +18,6 @@ public final class ReviewerDtos {
 
     private ReviewerDtos() {}
 
-    public record ScreenRequest(
-            @NotBlank String notes,
-            boolean moveToReview
-    ) {}
-
     public record RequestInfoPayload(
             @NotBlank String requestText
     ) {}

@@ -11,4 +11,8 @@ public interface CaseRepository extends JpaRepository<CaseEntity, UUID> {
     List<CaseEntity> findAllByInstitutionIdAndStatusInOrderByUpdatedAtDesc(
             UUID institutionId, Collection<CaseStatus> statuses);
     List<CaseEntity> findAllByOrderByCreatedAtDesc();
+    List<CaseEntity> findAllByProjectId(UUID projectId);
+    long countByWorkItemId(UUID workItemId);
+    long countByProjectId(UUID projectId);
+    long countByProjectIdAndPublicationStatus(UUID projectId, PublicationStatus publicationStatus);
 }

@@ -40,6 +40,43 @@ public class WorkItem {
 
     protected WorkItem() {}
 
+    public WorkItem(
+            UUID id,
+            UUID projectId,
+            String code,
+            String name,
+            String description,
+            String locationDescription,
+            String plannedScope,
+            int displayOrder) {
+        this.id = id;
+        this.projectId = projectId;
+        this.code = code;
+        this.name = name;
+        this.description = description;
+        this.locationDescription = locationDescription;
+        this.plannedScope = plannedScope;
+        this.displayOrder = displayOrder;
+        this.createdAt = Instant.now();
+        this.updatedAt = Instant.now();
+    }
+
+    public void update(
+            String code,
+            String name,
+            String description,
+            String locationDescription,
+            String plannedScope,
+            int displayOrder) {
+        this.code = code;
+        this.name = name;
+        this.description = description;
+        this.locationDescription = locationDescription;
+        this.plannedScope = plannedScope;
+        this.displayOrder = displayOrder;
+        this.updatedAt = Instant.now();
+    }
+
     public UUID getId() { return id; }
     public UUID getProjectId() { return projectId; }
     public String getCode() { return code; }

@@ -47,9 +47,14 @@ public final class CitizenCaseDtos {
             Double latitude,
             Double longitude,
             String locationText,
-            boolean forwarded
+            boolean forwarded,
+            String institutionName
     ) {
         public static CaseSummaryDto from(CaseEntity c) {
+            return from(c, null);
+        }
+
+        public static CaseSummaryDto from(CaseEntity c, String institutionName) {
             return new CaseSummaryDto(
                     c.getId(),
                     c.getCaseNumber(),
@@ -67,7 +72,8 @@ public final class CitizenCaseDtos {
                     c.getLatitude(),
                     c.getLongitude(),
                     c.getLocationText(),
-                    c.getInstitutionId() != null
+                    c.getInstitutionId() != null,
+                    institutionName
             );
         }
     }

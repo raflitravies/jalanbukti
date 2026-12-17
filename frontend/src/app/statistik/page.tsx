@@ -32,7 +32,7 @@ export default function StatistikPage() {
       <PageHeader
         eyebrow="Transparansi"
         title="Statistik Publik"
-        subtitle="Angka di bawah dihitung langsung dari laporan yang masuk ke JalanBukti, tanpa angka contoh."
+        subtitle="Angka di bawah dihitung langsung dari laporan yang masuk ke Pantau Publik, tanpa angka contoh."
       />
 
       {!stats ? (

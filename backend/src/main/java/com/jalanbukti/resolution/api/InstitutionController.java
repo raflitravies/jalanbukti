@@ -14,7 +14,9 @@ import com.jalanbukti.review.api.ReviewerDtos.InformationRequestView;
 import com.jalanbukti.review.domain.ReviewRepository;
 import com.jalanbukti.shared.exception.BusinessException;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -22,6 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.math.BigDecimal;
 import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
@@ -62,7 +65,11 @@ public class InstitutionController {
     }
 
     public record InstitutionResponsePayload(@NotBlank String responseText) {}
-    public record CorrectiveActionPayload(@NotBlank String description, UUID followUpEvidenceId) {}
+    public record CorrectiveActionPayload(
+            @NotBlank String description,
+            UUID followUpEvidenceId,
+            @NotNull @DecimalMin(value = "0", inclusive = true) BigDecimal actualCost
+    ) {}
 
     @GetMapping("/cases")
     public List<CaseSummaryDto> listAssignedCases(@AuthenticationPrincipal AuthenticatedUser inst) {
@@ -197,7 +204,8 @@ public class InstitutionController {
                 c.getId(),
                 inst.id(),
                 req.description().trim(),
-                req.followUpEvidenceId()
+                req.followUpEvidenceId(),
+                req.actualCost()
         ));
 
         eventRepository.save(new CaseEvent(

@@ -59,16 +59,16 @@ public class DemoDataSeeder implements CommandLineRunner {
     }
 
     private static final java.util.Map<String, String[]> DEMO_LOCATIONS = java.util.Map.of(
-            "JB-001", new String[]{"-5.4108", "105.2631", "KM 02+100, Jl. Lingkar Barat Segmen 2, Bandar Lampung"},
-            "JB-002", new String[]{"-5.4290", "105.2755", "KM 04+350, Jl. Lingkar Barat Segmen 2, Bandar Lampung"},
-            "JB-003", new String[]{"-5.4182", "105.2468", "KM 03+100 sisi kiri, Jl. Lingkar Barat Segmen 2, Bandar Lampung"},
-            "JB-004", new String[]{"-5.4421", "105.2894", "Simpang KM 01+500, Jl. Lingkar Barat Segmen 2, Bandar Lampung"},
-            "JB-005", new String[]{"-5.4036", "105.2580", "Bahu jalan KM 04+800, Jl. Lingkar Barat Segmen 2, Bandar Lampung"},
-            "JB-006", new String[]{"-5.4318", "105.2802", "KM 04+620, Jl. Lingkar Barat Segmen 2, Bandar Lampung"},
-            "JB-007", new String[]{"-5.4237", "105.2519", "KM 02+450 sisi kiri, Jl. Lingkar Barat Segmen 2, Bandar Lampung"},
-            "JB-008", new String[]{"-5.4152", "105.2701", "KM 03+300, Jl. Lingkar Barat Segmen 2, Bandar Lampung"},
-            "JB-009", new String[]{"-5.4265", "105.2612", "KM 03+750, Jl. Lingkar Barat Segmen 2, Bandar Lampung"},
-            "JB-010", new String[]{"-5.4071", "105.2745", "Dekat jembatan KM 04+050, Jl. Lingkar Barat Segmen 2, Bandar Lampung"}
+            "JB-001", new String[]{"-6.9858", "110.3731", "KM 02+100, Jl. Lingkar Barat Segmen 2, Kota Semarang"},
+            "JB-002", new String[]{"-7.0040", "110.3855", "KM 04+350, Jl. Lingkar Barat Segmen 2, Kota Semarang"},
+            "JB-003", new String[]{"-6.9932", "110.3568", "KM 03+100 sisi kiri, Jl. Lingkar Barat Segmen 2, Kota Semarang"},
+            "JB-004", new String[]{"-7.0171", "110.3994", "Simpang KM 01+500, Jl. Lingkar Barat Segmen 2, Kota Semarang"},
+            "JB-005", new String[]{"-6.9786", "110.3680", "Bahu jalan KM 04+800, Jl. Lingkar Barat Segmen 2, Kota Semarang"},
+            "JB-006", new String[]{"-7.0068", "110.3902", "KM 04+620, Jl. Lingkar Barat Segmen 2, Kota Semarang"},
+            "JB-007", new String[]{"-6.9987", "110.3619", "KM 02+450 sisi kiri, Jl. Lingkar Barat Segmen 2, Kota Semarang"},
+            "JB-008", new String[]{"-6.9902", "110.3801", "KM 03+300, Jl. Lingkar Barat Segmen 2, Kota Semarang"},
+            "JB-009", new String[]{"-7.0015", "110.3712", "KM 03+750, Jl. Lingkar Barat Segmen 2, Kota Semarang"},
+            "JB-010", new String[]{"-6.9821", "110.3845", "Dekat jembatan KM 04+050, Jl. Lingkar Barat Segmen 2, Kota Semarang"}
     );
 
     private static Instant plusH(Instant t, long hours) {
@@ -92,7 +92,7 @@ public class DemoDataSeeder implements CommandLineRunner {
 
         userRepository.save(new User(citizenId, "Rina Marlina", "citizen@jalanbukti.demo", passwordHash, Role.CITIZEN));
         userRepository.save(new User(reviewerId, "Dimas Prakoso", "reviewer@jalanbukti.demo", passwordHash, Role.REVIEWER));
-        userRepository.save(new User(institutionId, "Perwakilan Dinas PU Lampung", "institution@jalanbukti.demo", passwordHash, Role.INSTITUTION));
+        userRepository.save(new User(institutionId, "Perwakilan Dinas PU Kota Semarang", "institution@jalanbukti.demo", passwordHash, Role.INSTITUTION));
         userRepository.save(new User(adminId, "Administrator JalanBukti", "admin@jalanbukti.demo", passwordHash, Role.ADMIN));
         userRepository.save(new User(budiId, "Budi Santoso", "budi.santoso@jalanbukti.demo", passwordHash, Role.CITIZEN));
         userRepository.save(new User(sitiId, "Siti Aminah", "siti.aminah@jalanbukti.demo", passwordHash, Role.CITIZEN));
@@ -104,15 +104,15 @@ public class DemoDataSeeder implements CommandLineRunner {
             INSERT INTO projects (
                 id, project_code, name, description, location, funding_source,
                 budget, contract_value, start_date, end_date,
-                publication_status, data_origin, source_reference, verification_note
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'APPROVED', 'SIMULATED_DATA', ?, ?)
+                publication_status, data_origin, source_reference, verification_note, budget_locked
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'APPROVED', 'SIMULATED_DATA', ?, ?, TRUE)
             """,
                 projectId,
                 "JB-2026-001",
                 "Pemeliharaan Berkala Jalan Lingkar Barat, Segmen 2",
                 "Pekerjaan pemeliharaan berkala yang meliputi pelapisan ulang permukaan, penanganan kerusakan lokal, dan perbaikan drainase tepi jalan sepanjang Segmen 2.",
-                "Jalan Lingkar Barat Segmen 2, Bandar Lampung, Provinsi Lampung",
-                "APBD Provinsi Lampung TA 2026",
+                "Jalan Lingkar Barat Segmen 2, Kota Semarang, Provinsi Jawa Tengah",
+                "APBD Kota Semarang TA 2026",
                 new BigDecimal("4500000000.00"),
                 new BigDecimal("4320000000.00"),
                 Date.valueOf(LocalDate.of(2026, 8, 1)),
@@ -143,6 +143,230 @@ public class DemoDataSeeder implements CommandLineRunner {
                 "Seluruh ruas",
                 "Ditentukan reviewer setelah laporan diperiksa", 99);
 
+        // ---------- Proyek ke-2: Pemeliharaan Infrastruktur Berkala (lintas wilayah) ----------
+        UUID maintenanceProjectId = UUID.fromString("22222222-2222-2222-2222-222222222202");
+        jdbc.update("""
+            INSERT INTO projects (
+                id, project_code, name, description, location, funding_source,
+                budget, contract_value, start_date, end_date,
+                publication_status, data_origin, source_reference, verification_note, budget_locked
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'APPROVED', 'SIMULATED_DATA', ?, ?, TRUE)
+            """,
+                maintenanceProjectId,
+                "JB-2026-002",
+                "Pemeliharaan Infrastruktur Berkala",
+                "Kegiatan pemeliharaan rutin lintas wilayah untuk infrastruktur publik di luar ruas proyek "
+                        + "besar yang sedang berjalan, meliputi jalan, drainase, trotoar, penerangan jalan umum, "
+                        + "serta rambu dan marka jalan.",
+                "Wilayah Kerja Dinas PU Kota Semarang (Multi-Lokasi)",
+                "APBD Rutin Pemeliharaan Infrastruktur TA 2026",
+                new BigDecimal("2000000000.00"),
+                new BigDecimal("1900000000.00"),
+                Date.valueOf(LocalDate.of(2026, 1, 1)),
+                Date.valueOf(LocalDate.of(2026, 12, 31)),
+                "Dokumen anggaran pemeliharaan rutin (data contoh untuk demonstrasi).",
+                "Data proyek pada versi demonstrasi ini bersifat simulasi dan bukan catatan kontrak pemerintah yang sebenarnya."
+        );
+
+        UUID wiMaintJalan = UUID.fromString("33333333-3333-3333-3333-333333333401");
+        UUID wiMaintDrainase = UUID.fromString("33333333-3333-3333-3333-333333333402");
+        UUID wiMaintTrotoar = UUID.fromString("33333333-3333-3333-3333-333333333403");
+        UUID wiMaintPju = UUID.fromString("33333333-3333-3333-3333-333333333404");
+        UUID wiMaintRambu = UUID.fromString("33333333-3333-3333-3333-333333333405");
+
+        workItem(wiMaintJalan, maintenanceProjectId, "WI-201", "Pemeliharaan Jalan",
+                "Penanganan kerusakan ringan hingga sedang pada badan jalan di luar lingkup proyek besar "
+                        + "yang sedang berjalan, seperti lubang kecil, retak, atau permukaan aus.",
+                "Seluruh ruas jalan kabupaten/provinsi dalam wilayah kerja",
+                "Penambalan dan perawatan permukaan jalan secara rutin", 1);
+        workItem(wiMaintDrainase, maintenanceProjectId, "WI-202", "Pemeliharaan Drainase / Saluran Air",
+                "Pembersihan, normalisasi, dan perbaikan ringan saluran drainase tepi jalan.",
+                "Seluruh saluran drainase dalam wilayah kerja",
+                "Pembersihan endapan dan perbaikan pasangan saluran", 2);
+        workItem(wiMaintTrotoar, maintenanceProjectId, "WI-203", "Pemeliharaan Trotoar & Fasilitas Pejalan Kaki",
+                "Perbaikan paving, guiding block, dan fasilitas pejalan kaki yang rusak.",
+                "Seluruh trotoar dalam wilayah kerja",
+                "Perbaikan paving blok dan fasilitas pejalan kaki", 3);
+        workItem(wiMaintPju, maintenanceProjectId, "WI-204", "Pemeliharaan Penerangan Jalan Umum (PJU)",
+                "Perbaikan atau penggantian lampu penerangan jalan umum yang padam atau rusak.",
+                "Seluruh titik PJU dalam wilayah kerja",
+                "Penggantian lampu dan perbaikan jaringan PJU", 4);
+        workItem(wiMaintRambu, maintenanceProjectId, "WI-205", "Pemeliharaan Rambu & Marka Jalan",
+                "Perbaikan rambu lalu lintas yang rusak/roboh serta pengecatan ulang marka jalan yang pudar.",
+                "Seluruh ruas dalam wilayah kerja",
+                "Perbaikan rambu dan pengecatan ulang marka", 5);
+
+        // ---------- Proyek ke-3: Pemeliharaan Drainase Wilayah Timur ----------
+        UUID drainaseProjectId = UUID.fromString("22222222-2222-2222-2222-222222222203");
+        jdbc.update("""
+            INSERT INTO projects (
+                id, project_code, name, description, location, funding_source,
+                budget, contract_value, start_date, end_date,
+                publication_status, data_origin, source_reference, verification_note, budget_locked
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'APPROVED', 'SIMULATED_DATA', ?, ?, TRUE)
+            """,
+                drainaseProjectId,
+                "JB-2026-003",
+                "Pemeliharaan Drainase dan Saluran Air Wilayah Timur",
+                "Normalisasi dan perbaikan saluran drainase di wilayah timur kota untuk mengurangi genangan "
+                        + "pada musim hujan, meliputi pembersihan sedimen, perbaikan dinding saluran, dan "
+                        + "penggantian tutup saluran yang rusak.",
+                "Wilayah Timur Kota Semarang (Multi-Lokasi)",
+                "APBD Pemeliharaan Drainase TA 2026",
+                new BigDecimal("350000000.00"),
+                new BigDecimal("335000000.00"),
+                Date.valueOf(LocalDate.of(2026, 2, 1)),
+                Date.valueOf(LocalDate.of(2026, 11, 30)),
+                "Dokumen anggaran pemeliharaan drainase (data contoh untuk demonstrasi).",
+                "Data proyek pada versi demonstrasi ini bersifat simulasi dan bukan catatan kontrak pemerintah yang sebenarnya."
+        );
+        UUID wiDrainaseA = UUID.fromString("33333333-3333-3333-3333-333333333501");
+        UUID wiDrainaseB = UUID.fromString("33333333-3333-3333-3333-333333333502");
+        UUID wiDrainaseOther = UUID.fromString("33333333-3333-3333-3333-333333333599");
+        workItem(wiDrainaseA, drainaseProjectId, "WI-301", "Normalisasi Saluran Tersumbat",
+                "Pembersihan sedimen dan sampah pada saluran drainase utama.",
+                "Jalan Arteri Timur, beberapa titik",
+                "Normalisasi saluran sepanjang 1,8 km", 1);
+        workItem(wiDrainaseB, drainaseProjectId, "WI-302", "Perbaikan Dinding dan Tutup Saluran",
+                "Perbaikan struktur dinding saluran serta penggantian tutup saluran yang rusak atau hilang.",
+                "Wilayah Timur, beberapa titik",
+                "Perbaikan struktural pada 12 titik", 2);
+        workItem(wiDrainaseOther, drainaseProjectId, "WI-399", "Lainnya / Belum Diketahui",
+                "Pilih ini jika Anda tidak yakin bagian pekerjaannya. Reviewer akan mengarahkannya ke bagian yang tepat.",
+                "Seluruh wilayah kerja",
+                "Ditentukan reviewer setelah laporan diperiksa", 99);
+
+        // ---------- Proyek ke-4: Pemeliharaan Trotoar Wilayah Selatan ----------
+        UUID trotoarProjectId = UUID.fromString("22222222-2222-2222-2222-222222222204");
+        jdbc.update("""
+            INSERT INTO projects (
+                id, project_code, name, description, location, funding_source,
+                budget, contract_value, start_date, end_date,
+                publication_status, data_origin, source_reference, verification_note, budget_locked
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'APPROVED', 'SIMULATED_DATA', ?, ?, TRUE)
+            """,
+                trotoarProjectId,
+                "JB-2026-004",
+                "Pemeliharaan Trotoar dan Fasilitas Pejalan Kaki Wilayah Selatan",
+                "Perbaikan ubin trotoar yang rusak, ramp difabel, dan fasilitas pendukung pejalan kaki lainnya "
+                        + "di wilayah selatan kota untuk meningkatkan kenyamanan dan aksesibilitas pejalan kaki.",
+                "Wilayah Selatan Kota Semarang (Multi-Lokasi)",
+                "APBD Pemeliharaan Trotoar TA 2026",
+                new BigDecimal("300000000.00"),
+                new BigDecimal("285000000.00"),
+                Date.valueOf(LocalDate.of(2026, 3, 1)),
+                Date.valueOf(LocalDate.of(2026, 10, 31)),
+                "Dokumen anggaran pemeliharaan trotoar (data contoh untuk demonstrasi).",
+                "Data proyek pada versi demonstrasi ini bersifat simulasi dan bukan catatan kontrak pemerintah yang sebenarnya."
+        );
+        UUID wiTrotoarA = UUID.fromString("33333333-3333-3333-3333-333333333601");
+        UUID wiTrotoarB = UUID.fromString("33333333-3333-3333-3333-333333333602");
+        UUID wiTrotoarOther = UUID.fromString("33333333-3333-3333-3333-333333333699");
+        workItem(wiTrotoarA, trotoarProjectId, "WI-401", "Perbaikan Ubin Trotoar Rusak",
+                "Penggantian ubin trotoar yang pecah, terangkat, atau tidak rata.",
+                "Jalan Protokol Selatan, beberapa titik",
+                "Penggantian ubin sepanjang 950 m", 1);
+        workItem(wiTrotoarB, trotoarProjectId, "WI-402", "Perbaikan Ramp Difabel",
+                "Perbaikan ramp akses difabel yang rusak atau tidak sesuai standar.",
+                "Wilayah Selatan, beberapa titik",
+                "Perbaikan ramp pada 8 titik", 2);
+        workItem(wiTrotoarOther, trotoarProjectId, "WI-499", "Lainnya / Belum Diketahui",
+                "Pilih ini jika Anda tidak yakin bagian pekerjaannya. Reviewer akan mengarahkannya ke bagian yang tepat.",
+                "Seluruh wilayah kerja",
+                "Ditentukan reviewer setelah laporan diperiksa", 99);
+
+        // ---------- Proyek ke-5: Pemeliharaan PJU Wilayah Utara ----------
+        UUID pjuProjectId = UUID.fromString("22222222-2222-2222-2222-222222222205");
+        jdbc.update("""
+            INSERT INTO projects (
+                id, project_code, name, description, location, funding_source,
+                budget, contract_value, start_date, end_date,
+                publication_status, data_origin, source_reference, verification_note, budget_locked
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'APPROVED', 'SIMULATED_DATA', ?, ?, TRUE)
+            """,
+                pjuProjectId,
+                "JB-2026-005",
+                "Pemeliharaan Penerangan Jalan Umum (PJU) Wilayah Utara",
+                "Perbaikan dan penggantian lampu penerangan jalan umum yang mati atau rusak, serta perbaikan "
+                        + "tiang PJU di wilayah utara kota untuk meningkatkan keselamatan berkendara pada malam hari.",
+                "Wilayah Utara Kota Semarang (Multi-Lokasi)",
+                "APBD Pemeliharaan PJU TA 2026",
+                new BigDecimal("450000000.00"),
+                new BigDecimal("430000000.00"),
+                Date.valueOf(LocalDate.of(2026, 1, 15)),
+                Date.valueOf(LocalDate.of(2026, 12, 20)),
+                "Dokumen anggaran pemeliharaan PJU (data contoh untuk demonstrasi).",
+                "Data proyek pada versi demonstrasi ini bersifat simulasi dan bukan catatan kontrak pemerintah yang sebenarnya."
+        );
+        UUID wiPjuA = UUID.fromString("33333333-3333-3333-3333-333333333701");
+        UUID wiPjuB = UUID.fromString("33333333-3333-3333-3333-333333333702");
+        UUID wiPjuOther = UUID.fromString("33333333-3333-3333-3333-333333333799");
+        workItem(wiPjuA, pjuProjectId, "WI-501", "Perbaikan Lampu Jalan Mati/Rusak",
+                "Penggantian unit lampu PJU yang mati atau mengalami kerusakan komponen.",
+                "Jalan Arteri Utara, beberapa titik",
+                "Penggantian 45 unit lampu PJU", 1);
+        workItem(wiPjuB, pjuProjectId, "WI-502", "Perbaikan Tiang PJU",
+                "Perbaikan tiang PJU yang miring, keropos, atau rusak.",
+                "Wilayah Utara, beberapa titik",
+                "Perbaikan tiang pada 10 titik", 2);
+        workItem(wiPjuOther, pjuProjectId, "WI-599", "Lainnya / Belum Diketahui",
+                "Pilih ini jika Anda tidak yakin bagian pekerjaannya. Reviewer akan mengarahkannya ke bagian yang tepat.",
+                "Seluruh wilayah kerja",
+                "Ditentukan reviewer setelah laporan diperiksa", 99);
+
+        // ---------- Proyek ke-6: Pemeliharaan Rambu & Marka Jalan Wilayah Pusat ----------
+        UUID rambuProjectId = UUID.fromString("22222222-2222-2222-2222-222222222206");
+        jdbc.update("""
+            INSERT INTO projects (
+                id, project_code, name, description, location, funding_source,
+                budget, contract_value, start_date, end_date,
+                publication_status, data_origin, source_reference, verification_note, budget_locked
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'APPROVED', 'SIMULATED_DATA', ?, ?, TRUE)
+            """,
+                rambuProjectId,
+                "JB-2026-006",
+                "Pemeliharaan Rambu dan Marka Jalan Wilayah Pusat",
+                "Perbaikan dan penggantian rambu lalu lintas yang rusak atau hilang, serta pengecatan ulang "
+                        + "marka jalan yang pudar di wilayah pusat kota untuk menjaga keselamatan dan "
+                        + "ketertiban lalu lintas.",
+                "Wilayah Pusat Kota Semarang (Multi-Lokasi)",
+                "APBD Pemeliharaan Rambu & Marka TA 2026",
+                new BigDecimal("250000000.00"),
+                new BigDecimal("240000000.00"),
+                Date.valueOf(LocalDate.of(2026, 4, 1)),
+                Date.valueOf(LocalDate.of(2026, 10, 15)),
+                "Dokumen anggaran pemeliharaan rambu dan marka (data contoh untuk demonstrasi).",
+                "Data proyek pada versi demonstrasi ini bersifat simulasi dan bukan catatan kontrak pemerintah yang sebenarnya."
+        );
+        UUID wiRambuA = UUID.fromString("33333333-3333-3333-3333-333333333801");
+        UUID wiRambuB = UUID.fromString("33333333-3333-3333-3333-333333333802");
+        UUID wiRambuOther = UUID.fromString("33333333-3333-3333-3333-333333333899");
+        workItem(wiRambuA, rambuProjectId, "WI-601", "Perbaikan Rambu Rusak/Hilang",
+                "Perbaikan atau penggantian rambu lalu lintas yang rusak, tidak terbaca, atau hilang.",
+                "Jalan Protokol Pusat, beberapa titik",
+                "Penggantian 20 unit rambu lalu lintas", 1);
+        workItem(wiRambuB, rambuProjectId, "WI-602", "Pengecatan Ulang Marka Jalan",
+                "Pengecatan ulang marka jalan yang mulai memudar atau tidak terlihat jelas.",
+                "Wilayah Pusat, beberapa titik",
+                "Pengecatan ulang marka sepanjang 3 km", 2);
+        workItem(wiRambuOther, rambuProjectId, "WI-699", "Lainnya / Belum Diketahui",
+                "Pilih ini jika Anda tidak yakin bagian pekerjaannya. Reviewer akan mengarahkannya ke bagian yang tepat.",
+                "Seluruh wilayah kerja",
+                "Ditentukan reviewer setelah laporan diperiksa", 99);
+
+        // ---------- Dana tahunan institusi (tahun anggaran 2026) ----------
+        // Dibuat di sini (bukan di migrasi V8) karena baris user institusi baru
+        // ada setelah DemoDataSeeder berjalan, bukan pada saat migrasi dieksekusi.
+        jdbc.update("""
+            INSERT INTO institution_funds (id, institution_id, fiscal_year, total_amount)
+            VALUES (?, ?, ?, ?)
+            """,
+                UUID.fromString("55555555-5555-5555-5555-555555555501"),
+                institutionId,
+                2026,
+                new BigDecimal("8000000000.00")
+        );
+
         Instant now = Instant.now();
         Instant t;
 
@@ -165,7 +389,8 @@ public class DemoDataSeeder implements CommandLineRunner {
                 "Mohon dokumentasi foto sebelum dan sesudah perbaikan pada titik KM 02+100.");
         corrective(c1, plusH(t, 100),
                 "Penambalan ulang dan pemadatan permukaan pada KM 02+100 telah selesai dikerjakan. Ruas sudah dibuka kembali untuk lalu lintas.",
-                5, "foto-km02-100-setelah.png", "Kondisi setelah penambalan dan pemadatan.", true, plusH(t, 118));
+                5, "foto-km02-100-setelah.png", "Kondisi setelah penambalan dan pemadatan.", true, plusH(t, 118),
+                new BigDecimal("45000000.00"));
         close(c1, plusH(t, 120), "RESOLVED_WITH_EVIDENCE",
                 "Foto sebelum dan sesudah perbaikan menunjukkan penanganan pada titik yang dilaporkan.");
 
@@ -265,7 +490,8 @@ public class DemoDataSeeder implements CommandLineRunner {
                 "Mohon bukti foto penggantian panel penutup saluran di KM 02+450.");
         corrective(c7, plusH(t, 120),
                 "Dua panel penutup saluran di KM 02+450 sudah diganti dengan panel beton baru. Panel di segmen berikutnya menunggu tahap pekerjaan selanjutnya.",
-                5, "foto-penutup-saluran-baru.png", "Penutup saluran yang sudah diganti.", true, plusH(t, 138));
+                5, "foto-penutup-saluran-baru.png", "Penutup saluran yang sudah diganti.", true, plusH(t, 138),
+                new BigDecimal("18500000.00"));
         close(c7, plusH(t, 140), "RESOLVED_WITH_LIMITATIONS",
                 "Penggantian dua panel terbukti, namun masih ada segmen lain yang belum ditangani.");
 
@@ -302,7 +528,8 @@ public class DemoDataSeeder implements CommandLineRunner {
                 "Mohon dinas tetap melakukan peninjauan lapangan di sekitar KM 03+750 walau foto terbatas, dan laporkan hasilnya.");
         corrective(c9, plusH(t, 90),
                 "Tim sudah menyisir KM 03+740 sampai KM 03+760 tetapi tidak menemukan rambu roboh yang sesuai deskripsi. Perlu konfirmasi ulang dari pelapor sebelum bisa ditindaklanjuti lebih jauh.",
-                4, "foto-km03-750-peninjauan.png", "Kondisi bahu jalan saat peninjauan, tidak ditemukan rambu roboh.", true, plusH(t, 94));
+                4, "foto-km03-750-peninjauan.png", "Kondisi bahu jalan saat peninjauan, tidak ditemukan rambu roboh.", true, plusH(t, 94),
+                new BigDecimal("3200000.00"));
         close(c9, plusH(t, 96), "INSUFFICIENT_EVIDENCE",
                 "Foto yang tersedia terlalu jauh dan buram sehingga posisi rambu serta tingkat bahayanya tidak bisa dipastikan. Pelapor tidak merespons permintaan foto tambahan.");
 
@@ -364,9 +591,14 @@ public class DemoDataSeeder implements CommandLineRunner {
 
     private void corrective(UUID c, Instant at, String text, int photoType, String photoName, String photoDescription,
                             boolean published, Instant reviewedAt) throws Exception {
+        corrective(c, at, text, photoType, photoName, photoDescription, published, reviewedAt, null);
+    }
+
+    private void corrective(UUID c, Instant at, String text, int photoType, String photoName, String photoDescription,
+                            boolean published, Instant reviewedAt, BigDecimal actualCost) throws Exception {
         UUID followUp = evidence(c, institutionId, "INSTITUTION_SUBMITTED", photoName, "image/png",
                 roadPhoto(photoType, photoName.hashCode()), photoDescription, published, plusH(at, -1));
-        resolution(c, text, followUp, published, at, reviewedAt);
+        resolution(c, text, followUp, published, at, reviewedAt, actualCost);
         event(c, institutionId, "CORRECTIVE_ACTION_SUBMITTED", "Dinas menyampaikan laporan tindakan korektif dan bukti tindak lanjut.",
                 "CORRECTION", "IN_REVIEW", "PUBLIC", at);
     }
@@ -443,15 +675,15 @@ public class DemoDataSeeder implements CommandLineRunner {
     }
 
     private UUID resolution(UUID caseId, String description, UUID followUpEvidenceId,
-                            boolean published, Instant at, Instant reviewedAt) {
+                            boolean published, Instant at, Instant reviewedAt, BigDecimal actualCost) {
         UUID id = UUID.randomUUID();
         jdbc.update("""
             INSERT INTO resolutions (id, case_id, institution_user_id, description, follow_up_evidence_id,
-                                     visibility, publication_status, submitted_at, reviewed_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                                     visibility, publication_status, submitted_at, reviewed_at, actual_cost)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """, id, caseId, institutionId, description, followUpEvidenceId,
                 published ? "PUBLIC" : "PRIVATE", published ? "APPROVED" : "PENDING",
-                ts(at), reviewedAt != null ? ts(reviewedAt) : null);
+                ts(at), reviewedAt != null ? ts(reviewedAt) : null, actualCost);
         if (published) {
             decision("RESOLUTION", id, at.plus(Duration.ofMinutes(30)), "Tindak lanjut layak dipublikasikan.");
         }

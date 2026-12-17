@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { use } from "react";
 import Link from "next/link";
 import { RoleGuard } from "@/components/role-guard";
-import { reviewerApi, ApiError } from "@/lib/api";
+import { reviewerApi, publicApi, ApiError } from "@/lib/api";
 import type { ClosureOutcome, FullCaseWorkspaceResponse } from "@/types/api";
 import {
   Button,
@@ -25,6 +25,8 @@ import { formatBytes, formatDateTime } from "@/lib/format";
 
 const EVENT_ICON: Record<string, string> = {
   CASE_SUBMITTED: "flag",
+  EVIDENCE_UPLOADED: "attach_file",
+  EVIDENCE_DELETED: "delete",
   CASE_SCREENED: "fact_check",
   CASE_FORWARDED: "send",
   INFORMATION_REQUESTED: "help",
@@ -51,7 +53,6 @@ function ReviewerWorkspace({ id }: { id: string }) {
   const [activeTab, setActiveTab] = useState<ActionTab>("PRIMARY");
 
   // form state
-  const [screenNotes, setScreenNotes] = useState("");
   const [forwardNotes, setForwardNotes] = useState("");
   const [infoRequestText, setInfoRequestText] = useState("");
   const [assessment, setAssessment] = useState("");
@@ -116,6 +117,11 @@ function ReviewerWorkspace({ id }: { id: string }) {
       resolutions.length > 0 ||
       status === "CLOSED" ||
       (status === "IN_REVIEW" && institutionResponses.length === 0);
+
+  const pendingPublicationCount =
+      evidences.filter((ev) => ev.publicationStatus === "PENDING").length +
+      institutionResponses.filter((r) => r.publicationStatus === "PENDING").length +
+      resolutions.filter((r) => r.publicationStatus === "PENDING").length;
 
   const canRequestInfo =
       (status === "SCREENING" || (status === "IN_REVIEW" && !waitingInstitutionSecondFeedback)) &&
@@ -240,21 +246,19 @@ function ReviewerWorkspace({ id }: { id: string }) {
               {status === "SCREENING" && currentTab === "PRIMARY" && (
                   <div className="flex flex-col gap-4">
                     <p className="font-body text-body-sm text-light-on-surface-variant">
-                      Pilih salah satu tindak lanjut untuk kasus ini: teruskan ke institusi terkait
-                      (jalur yang paling umum dipakai), atau tangani langsung oleh reviewer tanpa
-                      melibatkan institusi.
+                      Laporan yang sudah lengkap diteruskan ke institusi/dinas penanggung jawab untuk
+                      ditindaklanjuti di lapangan.
                     </p>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                      <div className="flex flex-col gap-3 rounded-xl border-2 border-teal bg-status-teal-bg/30 p-4">
-                        <span className="self-start inline-flex items-center rounded-full bg-teal text-white px-2.5 py-0.5 font-label text-label-sm">
-                          Jalur Umum
-                        </span>
-                        <h2 className="font-title text-title-md text-navy">Teruskan ke Institusi</h2>
-                        <p className="font-body text-body-sm text-light-on-surface-variant">
-                          Laporan sudah lengkap dan perlu ditindaklanjuti langsung oleh dinas/institusi
-                          penanggung jawab di lapangan.
-                        </p>
-                        <Field label="Catatan untuk Institusi">
+                    <div className="flex flex-col gap-3 rounded-xl border-2 border-teal bg-status-teal-bg/30 p-4 max-w-xl">
+                      <span className="self-start inline-flex items-center rounded-full bg-teal text-white px-2.5 py-0.5 font-label text-label-sm">
+                        Jalur Umum
+                      </span>
+                      <h2 className="font-title text-title-md text-navy">Teruskan ke Institusi</h2>
+                      <p className="font-body text-body-sm text-light-on-surface-variant">
+                        Laporan sudah lengkap dan perlu ditindaklanjuti langsung oleh dinas/institusi
+                        penanggung jawab di lapangan.
+                      </p>
+                      <Field label="Catatan untuk Institusi">
                     <textarea
                         rows={3}
                         value={forwardNotes}
@@ -262,59 +266,20 @@ function ReviewerWorkspace({ id }: { id: string }) {
                         className={textareaClass}
                         placeholder="Arahan tindak lanjut untuk dinas/institusi terkait..."
                     />
-                        </Field>
-                        <div className="mt-auto">
-                          <Button
-                              icon="send"
-                              disabled={busy || !forwardNotes.trim()}
-                              onClick={() =>
-                                  run(
-                                      () => reviewerApi.forward(id, forwardNotes.trim()),
-                                      "Kasus diteruskan ke institusi."
-                                  )
-                              }
-                          >
-                            Teruskan ke Institusi
-                          </Button>
-                        </div>
-                      </div>
-
-                      <div className="flex flex-col gap-3 rounded-xl border border-light-outline-variant p-4">
-                        <span className="self-start inline-flex items-center rounded-full bg-light-surface-container border border-light-outline-variant text-navy px-2.5 py-0.5 font-label text-label-sm">
-                          Jalur Khusus
-                        </span>
-                        <h2 className="font-title text-title-md text-navy">
-                          Tangani Langsung (Tanpa Institusi)
-                        </h2>
-                        <p className="font-body text-body-sm text-light-on-surface-variant">
-                          Dipakai hanya jika kasus bisa diselesaikan oleh reviewer sendiri tanpa perlu
-                          melibatkan dinas, misalnya laporan duplikat yang masih relevan atau kasus kecil
-                          yang datanya sudah jelas.
-                        </p>
-                        <Field label="Catatan Screening">
-                    <textarea
-                        rows={3}
-                        value={screenNotes}
-                        onChange={(e) => setScreenNotes(e.target.value)}
-                        className={textareaClass}
-                        placeholder="Catatan kelengkapan dan relevansi laporan..."
-                    />
-                        </Field>
-                        <div className="mt-auto">
-                          <Button
-                              variant="secondary"
-                              icon="fact_check"
-                              disabled={busy || !screenNotes.trim()}
-                              onClick={() =>
-                                  run(
-                                      () => reviewerApi.screen(id, screenNotes.trim(), true),
-                                      "Kasus ditangani langsung oleh reviewer."
-                                  )
-                              }
-                          >
-                            Tangani Langsung
-                          </Button>
-                        </div>
+                      </Field>
+                      <div className="mt-auto">
+                        <Button
+                            icon="send"
+                            disabled={busy || !forwardNotes.trim()}
+                            onClick={() =>
+                                run(
+                                    () => reviewerApi.forward(id, forwardNotes.trim()),
+                                    "Kasus diteruskan ke institusi."
+                                )
+                            }
+                        >
+                          Teruskan ke Institusi
+                        </Button>
                       </div>
                     </div>
                   </div>
@@ -443,6 +408,50 @@ function ReviewerWorkspace({ id }: { id: string }) {
               {/* TAB: KEPUTUSAN PUBLIKASI */}
               {currentTab === "PUBLICATION" && canDecidePublication && (
                   <div className="flex flex-col gap-3 max-w-xl">
+                    {pendingPublicationCount > 0 && (
+                        <Card className="flex flex-col gap-2.5 bg-light-surface-container-low">
+                          <div className="flex items-center gap-2">
+                            <Icon name="playlist_add_check" className="text-title-md text-teal shrink-0" />
+                            <h3 className="font-title text-title-sm text-navy">
+                              {pendingPublicationCount} item bukti/tanggapan/resolusi menunggu keputusan
+                            </h3>
+                          </div>
+                          <p className="font-body text-body-sm text-light-on-surface-variant">
+                            Daripada menyetujui satu per satu di bawah, Anda bisa menyetujui semua item yang
+                            masih berstatus &quot;Menunggu&quot; sekaligus dengan alasan yang sama.
+                          </p>
+                          <div className="flex gap-3 flex-wrap">
+                            <Button
+                                variant="secondary"
+                                icon="done_all"
+                                disabled={busy || !pubReason.trim()}
+                                onClick={() =>
+                                    run(
+                                        () => Promise.all([
+                                          ...evidences
+                                              .filter((ev) => ev.publicationStatus === "PENDING")
+                                              .map((ev) => reviewerApi.evidencePublicationDecision(ev.id, "APPROVED", pubReason.trim())),
+                                          ...institutionResponses
+                                              .filter((r) => r.publicationStatus === "PENDING")
+                                              .map((r) => reviewerApi.responsePublicationDecision(r.id, "APPROVED", pubReason.trim())),
+                                          ...resolutions
+                                              .filter((r) => r.publicationStatus === "PENDING")
+                                              .map((r) => reviewerApi.resolutionPublicationDecision(r.id, "APPROVED", pubReason.trim())),
+                                        ]),
+                                        "Semua item yang menunggu telah disetujui untuk publikasi."
+                                    )
+                                }
+                            >
+                              Setujui Semua ({pendingPublicationCount})
+                            </Button>
+                          </div>
+                          {!pubReason.trim() && (
+                              <p className="font-body text-body-sm text-status-amber-text">
+                                Isi &quot;Alasan Keputusan&quot; di bawah dulu untuk mengaktifkan tombol ini.
+                              </p>
+                          )}
+                        </Card>
+                    )}
                     <h2 className="font-title text-title-md text-navy">Keputusan Publikasi Kasus</h2>
                     <p className="font-body text-body-sm text-light-on-surface-variant">
                       Ini adalah keputusan untuk ringkasan kasus di halaman publik secara keseluruhan.
@@ -549,8 +558,36 @@ function ReviewerWorkspace({ id }: { id: string }) {
               </p>
           ) : (
               <div className="grid gap-3 sm:grid-cols-2">
-                {evidences.map((ev) => (
+                {evidences.map((ev) => {
+                  const fileUrl = publicApi.evidenceFileUrl(caseInfo.id, ev.id);
+                  const isImage = ev.fileType.startsWith("image/");
+                  return (
                     <Card key={ev.id} className="flex flex-col gap-2">
+                      {isImage ? (
+                          <a
+                              href={fileUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="block rounded-lg overflow-hidden bg-light-surface-container border border-soft-gray aspect-video"
+                          >
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                                src={fileUrl}
+                                alt={ev.description || ev.fileName}
+                                className="w-full h-full object-cover hover:scale-105 transition-transform"
+                            />
+                          </a>
+                      ) : (
+                          <a
+                              href={fileUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="rounded-lg bg-light-surface-container border border-soft-gray aspect-video flex flex-col items-center justify-center gap-1.5 text-teal hover:bg-light-secondary-container/40 transition-colors"
+                          >
+                            <Icon name="picture_as_pdf" className="text-headline-md" />
+                            <span className="font-label text-label-sm">Buka Dokumen PDF</span>
+                          </a>
+                      )}
                       <div className="flex items-center justify-between gap-3">
                         <div className="flex items-center gap-2 min-w-0">
                           <Icon name="description" className="text-title-md text-teal shrink-0" />
@@ -608,7 +645,8 @@ function ReviewerWorkspace({ id }: { id: string }) {
                           </div>
                       )}
                     </Card>
-                ))}
+                  );
+                })}
               </div>
           )}
         </section>

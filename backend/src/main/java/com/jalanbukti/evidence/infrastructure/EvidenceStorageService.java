@@ -90,6 +90,48 @@ public class EvidenceStorageService {
         }
     }
 
+    public void delete(String objectPath) {
+        if (isSupabaseConfigured()) {
+            try {
+                String deleteUrl = supabaseUrl + "/storage/v1/object/" + bucket + "/" + objectPath;
+                HttpRequest req = HttpRequest.newBuilder()
+                        .uri(URI.create(deleteUrl))
+                        .header("Authorization", "Bearer " + serviceRoleKey)
+                        .header("apikey", serviceRoleKey)
+                        .DELETE()
+                        .build();
+
+                HttpResponse<String> resp = httpClient.send(req, HttpResponse.BodyHandlers.ofString());
+                if (resp.statusCode() >= 300 && resp.statusCode() != 404) {
+                    throw new BusinessException(
+                            HttpStatus.BAD_GATEWAY,
+                            "STORAGE_DELETE_FAILED",
+                            "Gagal menghapus bukti dari object storage (" + resp.statusCode() + ")."
+                    );
+                }
+                return;
+            } catch (BusinessException ex) {
+                throw ex;
+            } catch (Exception ex) {
+                throw new BusinessException(
+                        HttpStatus.BAD_GATEWAY,
+                        "STORAGE_DELETE_FAILED",
+                        "Terjadi kesalahan koneksi ke object storage."
+                );
+            }
+        }
+
+        try {
+            Path target = localFallbackDir.resolve(objectPath).normalize();
+            if (!target.startsWith(localFallbackDir)) {
+                throw new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_STORAGE_PATH", "Path penyimpanan tidak valid.");
+            }
+            Files.deleteIfExists(target);
+        } catch (IOException ex) {
+            throw new BusinessException(HttpStatus.INTERNAL_SERVER_ERROR, "LOCAL_STORAGE_ERROR", "Gagal menghapus file sementara.");
+        }
+    }
+
     public byte[] download(String objectPath) {
         if (isSupabaseConfigured()) {
             try {

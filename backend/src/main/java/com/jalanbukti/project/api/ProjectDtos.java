@@ -4,6 +4,7 @@ import com.jalanbukti.project.domain.Project;
 import com.jalanbukti.project.domain.WorkItem;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
@@ -47,9 +48,11 @@ public final class ProjectDtos {
             BigDecimal contractValue,
             LocalDate startDate,
             LocalDate endDate,
+            String publicationStatus,
             String dataOrigin,
             String sourceReference,
-            String verificationNote
+            String verificationNote,
+            boolean budgetLocked
     ) {
         public static ProjectSummary from(Project p) {
             return new ProjectSummary(
@@ -63,9 +66,11 @@ public final class ProjectDtos {
                     p.getContractValue(),
                     p.getStartDate(),
                     p.getEndDate(),
+                    p.getPublicationStatus(),
                     p.getDataOrigin(),
                     p.getSourceReference(),
-                    p.getVerificationNote()
+                    p.getVerificationNote(),
+                    p.isBudgetLocked()
             );
         }
     }
@@ -78,5 +83,24 @@ public final class ProjectDtos {
     public record WorkItemDetailResponse(
             WorkItemSummary workItem,
             ProjectSummary project
+    ) {}
+
+    /**
+     * Rincian satu pengeluaran realisasi anggaran: biaya yang diinput
+     * institusi saat mengonfirmasi penyelesaian perbaikan suatu laporan,
+     * yang sudah disetujui publikasinya oleh reviewer.
+     */
+    public record FundReportEntry(
+            String caseNumber,
+            String caseTitle,
+            Instant submittedAt,
+            BigDecimal actualCost
+    ) {}
+
+    public record ProjectFundReport(
+            BigDecimal budget,
+            BigDecimal totalSpent,
+            BigDecimal remaining,
+            List<FundReportEntry> entries
     ) {}
 }

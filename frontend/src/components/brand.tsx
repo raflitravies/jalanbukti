@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-/** Satu-satunya logo JalanBukti. Dipakai di semua halaman. */
+/** Satu-satunya logo Pantau Publik. Dipakai di semua halaman. */
 export function BrandMark({
   href = "/",
   subtitle,
@@ -15,29 +15,23 @@ export function BrandMark({
   return (
     <Link
       href={href}
-      aria-label="JalanBukti, ke halaman awal"
+      aria-label="Pantau Publik, ke halaman awal"
       className="group flex items-center gap-gutter-sm"
     >
-      <div
-        className={`flex h-10 w-10 items-center justify-center rounded-md shadow-sm transition-transform duration-200 group-hover:scale-105 ${
-          dark
-            ? "bg-light-primary-container text-light-on-primary-container"
-            : "bg-light-primary text-light-on-primary"
-        }`}
-      >
-        <span
-          className="material-symbols-outlined text-title-lg"
-          style={{ fontVariationSettings: "'FILL' 1" }}
+      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-white shadow-sm transition-transform duration-200 group-hover:scale-105 p-1">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/images/pantau-publik-logo.png"
+          alt=""
           aria-hidden="true"
-        >
-          deployed_code
-        </span>
+          className="h-full w-full object-contain"
+        />
       </div>
       <div className="flex flex-col">
         <span
           className={`font-headline text-title-lg leading-6 ${dark ? "text-on-brand-navy" : "text-light-primary"}`}
         >
-          JalanBukti
+          Pantau Publik
         </span>
         {subtitle && (
           <span

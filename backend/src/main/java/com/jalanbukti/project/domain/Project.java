@@ -52,6 +52,9 @@ public class Project {
     @Column(name = "verification_note", columnDefinition = "TEXT")
     private String verificationNote;
 
+    @Column(name = "budget_locked", nullable = false)
+    private boolean budgetLocked;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -59,6 +62,79 @@ public class Project {
     private Instant updatedAt;
 
     protected Project() {}
+
+    public Project(
+            UUID id,
+            String projectCode,
+            String name,
+            String description,
+            String location,
+            String fundingSource,
+            BigDecimal budget,
+            BigDecimal contractValue,
+            LocalDate startDate,
+            LocalDate endDate,
+            String publicationStatus,
+            String dataOrigin,
+            String sourceReference,
+            String verificationNote) {
+        this.id = id;
+        this.projectCode = projectCode;
+        this.name = name;
+        this.description = description;
+        this.location = location;
+        this.fundingSource = fundingSource;
+        this.budget = budget;
+        this.contractValue = contractValue;
+        this.startDate = startDate;
+        this.endDate = endDate;
+        this.publicationStatus = publicationStatus;
+        this.dataOrigin = dataOrigin;
+        this.sourceReference = sourceReference;
+        this.verificationNote = verificationNote;
+        this.createdAt = Instant.now();
+        this.updatedAt = Instant.now();
+    }
+
+    public void update(
+            String name,
+            String description,
+            String location,
+            String fundingSource,
+            BigDecimal budget,
+            BigDecimal contractValue,
+            LocalDate startDate,
+            LocalDate endDate,
+            String publicationStatus,
+            String sourceReference,
+            String verificationNote) {
+        this.name = name;
+        this.description = description;
+        this.location = location;
+        this.fundingSource = fundingSource;
+        this.budget = budget;
+        this.contractValue = contractValue;
+        this.startDate = startDate;
+        this.endDate = endDate;
+        this.publicationStatus = publicationStatus;
+        this.sourceReference = sourceReference;
+        this.verificationNote = verificationNote;
+        this.updatedAt = Instant.now();
+    }
+
+    /**
+     * Mengunci alokasi anggaran proyek secara permanen. Hanya boleh dipanggil
+     * sekali (dicek oleh pemanggil / controller) — sesuai aturan bahwa
+     * alokasi dana per proyek ditetapkan sekali di awal tahun dan tidak bisa
+     * diubah lagi setelahnya.
+     */
+    public void lockBudgetAllocation(BigDecimal amount) {
+        this.budget = amount;
+        this.budgetLocked = true;
+        this.updatedAt = Instant.now();
+    }
+
+    public boolean isBudgetLocked() { return budgetLocked; }
 
     public UUID getId() { return id; }
     public String getProjectCode() { return projectCode; }

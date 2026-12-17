@@ -115,12 +115,13 @@ export function AuthLayout({ children, signal = "YELLOW" }: AuthLayoutProps) {
           {/* Top Bar: Brand & Live Signal Badge */}
           <div className="relative z-10 flex items-center justify-between px-10 pt-9 xl:px-14 xl:pt-11">
             <Link href="/" className="inline-flex items-center gap-3 group">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/10 border border-white/15 text-white backdrop-blur-sm transition-transform group-hover:scale-105">
-              <Icon name="deployed_code" className="text-xl text-sky-300" />
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white p-1 transition-transform group-hover:scale-105">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/images/pantau-publik-logo.png" alt="" aria-hidden="true" className="h-full w-full object-contain" />
             </span>
               <div className="flex flex-col">
               <span className="font-headline text-base font-bold tracking-tight text-white">
-                JalanBukti
+                Pantau Publik
               </span>
                 <span className="font-mono text-[11px] uppercase tracking-widest text-slate-400">
                 Public Infrastructure Ledger
@@ -142,7 +143,7 @@ export function AuthLayout({ children, signal = "YELLOW" }: AuthLayoutProps) {
                 viewBox="0 0 640 360"
                 className="w-full h-auto block overflow-visible"
                 role="img"
-                aria-label="Visualisasi gerbang lalu lintas JalanBukti"
+                aria-label="Visualisasi gerbang lalu lintas Pantau Publik"
             >
               <defs>
                 <linearGradient id="jbRoadSurface" x1="0" y1="1" x2="1" y2="0">
@@ -370,7 +371,7 @@ export function AuthLayout({ children, signal = "YELLOW" }: AuthLayoutProps) {
                     fill="url(#jbCarRoofGrad)"
                 />
 
-                {/* Garis Livery Biru JalanBukti di Samping Pintu */}
+                {/* Garis Livery Biru Pantau Publik di Samping Pintu */}
                 <line
                     x1="234"
                     y1="243"
@@ -575,11 +576,12 @@ export function AuthLayout({ children, signal = "YELLOW" }: AuthLayoutProps) {
         <main className="lg:col-span-6 flex flex-col justify-between px-6 py-8 sm:px-12 lg:px-16">
           <header className="mx-auto flex w-full max-w-[420px] items-center justify-between">
             <Link href="/" className="flex lg:invisible items-center gap-2.5 group">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#081426] text-white">
-              <Icon name="deployed_code" className="text-lg" />
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white border border-light-outline-variant p-1">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/images/pantau-publik-logo.png" alt="" aria-hidden="true" className="h-full w-full object-contain" />
             </span>
               <span className="font-headline text-base font-bold text-light-on-surface">
-              JalanBukti
+              Pantau Publik
             </span>
             </Link>
 
@@ -597,7 +599,7 @@ export function AuthLayout({ children, signal = "YELLOW" }: AuthLayoutProps) {
           </div>
 
           <footer className="mx-auto w-full max-w-[420px] text-center lg:text-left text-xs text-light-on-surface-variant">
-            © 2026 JalanBukti · Sistem Akuntabilitas Infrastruktur Publik
+            © 2026 Pantau Publik · Sistem Akuntabilitas Infrastruktur Publik
           </footer>
         </main>
       </div>

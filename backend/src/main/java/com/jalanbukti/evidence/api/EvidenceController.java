@@ -54,6 +54,17 @@ public class EvidenceController {
         return evidenceService.uploadEvidence(caseId, principal, file, description, "CITIZEN_SUBMITTED");
     }
 
+    @DeleteMapping("/{evidenceId}")
+    @PreAuthorize("hasRole('CITIZEN')")
+    public ResponseEntity<Void> deleteCitizenEvidence(
+            @AuthenticationPrincipal AuthenticatedUser principal,
+            @PathVariable UUID caseId,
+            @PathVariable UUID evidenceId) {
+
+        evidenceService.deleteCitizenEvidence(caseId, evidenceId, principal);
+        return ResponseEntity.noContent().build();
+    }
+
     @GetMapping("/{evidenceId}/file")
     public ResponseEntity<byte[]> downloadEvidenceFile(
             @AuthenticationPrincipal AuthenticatedUser principal,

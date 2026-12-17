@@ -27,7 +27,7 @@ const ROLE_SANDBOX: Record<
   CITIZEN: {
     label: "Warga Pelapor",
     icon: "photo_camera",
-    handle: "@warga.lampung",
+    handle: "@warga.semarang",
     headline: "Kirim bukti langsung dari titik kerusakan",
     caption: "Foto kondisi jalan terikat otomatis ke komponen proyek sehingga tidak bisa dialihkan.",
     actionLabel: "Simulasikan Kirim Foto Bukti",
@@ -118,7 +118,7 @@ export default function TentangKamiPage() {
         <div className="flex flex-col gap-1">
 
           <h1 className="font-headline text-headline-lg md:text-display-lg-mobile text-navy">
-            Tentang JalanBukti
+            Tentang Pantau Publik
           </h1>
         </div>
 

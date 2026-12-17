@@ -53,17 +53,38 @@ function AdminControlCenter() {
     // Audit log filters
     const [logQuery, setLogQuery] = useState("");
     const [logRoleFilter, setLogRoleFilter] = useState<string>("ALL");
+    const LOG_PAGE_SIZE = 50;
+    const [logPage, setLogPage] = useState(0);
+    const [logHasMore, setLogHasMore] = useState(true);
+    const [loadingMoreLogs, setLoadingMoreLogs] = useState(false);
 
     const loadData = useCallback(async () => {
         try {
-            const [u, l] = await Promise.all([adminApi.listUsers(), adminApi.listAuditLogs()]);
+            const [u, l] = await Promise.all([adminApi.listUsers(), adminApi.listAuditLogs(0, LOG_PAGE_SIZE)]);
             setUsers(u);
             setLogs(l);
+            setLogPage(0);
+            setLogHasMore(l.length === LOG_PAGE_SIZE);
             setError(null);
         } catch (e) {
             setError(e instanceof ApiError ? e.message : "Gagal memuat data administrasi.");
         }
     }, []);
+
+    async function handleLoadMoreLogs() {
+        setLoadingMoreLogs(true);
+        try {
+            const nextPage = logPage + 1;
+            const more = await adminApi.listAuditLogs(nextPage, LOG_PAGE_SIZE);
+            setLogs((prev) => [...(prev ?? []), ...more]);
+            setLogPage(nextPage);
+            setLogHasMore(more.length === LOG_PAGE_SIZE);
+        } catch (e) {
+            setError(e instanceof ApiError ? e.message : "Gagal memuat log tambahan.");
+        } finally {
+            setLoadingMoreLogs(false);
+        }
+    }
 
     useEffect(() => {
         loadData();
@@ -675,6 +696,19 @@ function AdminControlCenter() {
                             ))
                         )}
                     </div>
+
+                    {logHasMore && !logQuery.trim() && logRoleFilter === "ALL" && (
+                        <div className="flex justify-center pt-1">
+                            <button
+                                type="button"
+                                onClick={handleLoadMoreLogs}
+                                disabled={loadingMoreLogs}
+                                className="rounded-full border border-soft-gray px-4 py-2 font-label text-label-sm text-navy hover:bg-light-surface-container-low disabled:opacity-50"
+                            >
+                                {loadingMoreLogs ? "Memuat..." : "Muat Lebih Banyak"}
+                            </button>
+                        </div>
+                    )}
                 </section>
             )}
         </div>

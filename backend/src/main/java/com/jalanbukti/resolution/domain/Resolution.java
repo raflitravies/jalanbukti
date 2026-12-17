@@ -3,6 +3,7 @@ package com.jalanbukti.resolution.domain;
 import com.jalanbukti.casework.domain.PublicationStatus;
 import com.jalanbukti.casework.domain.Visibility;
 import jakarta.persistence.*;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -25,6 +26,9 @@ public class Resolution {
     @Column(name = "follow_up_evidence_id")
     private UUID followUpEvidenceId;
 
+    @Column(name = "actual_cost", precision = 18, scale = 2)
+    private BigDecimal actualCost;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private Visibility visibility;
@@ -41,12 +45,13 @@ public class Resolution {
 
     protected Resolution() {}
 
-    public Resolution(UUID caseId, UUID institutionUserId, String description, UUID followUpEvidenceId) {
+    public Resolution(UUID caseId, UUID institutionUserId, String description, UUID followUpEvidenceId, BigDecimal actualCost) {
         this.id = UUID.randomUUID();
         this.caseId = caseId;
         this.institutionUserId = institutionUserId;
         this.description = description;
         this.followUpEvidenceId = followUpEvidenceId;
+        this.actualCost = actualCost;
         this.visibility = Visibility.PRIVATE;
         this.publicationStatus = PublicationStatus.PENDING;
         this.submittedAt = Instant.now();
@@ -63,6 +68,7 @@ public class Resolution {
     public UUID getInstitutionUserId() { return institutionUserId; }
     public String getDescription() { return description; }
     public UUID getFollowUpEvidenceId() { return followUpEvidenceId; }
+    public BigDecimal getActualCost() { return actualCost; }
     public Visibility getVisibility() { return visibility; }
     public PublicationStatus getPublicationStatus() { return publicationStatus; }
     public Instant getSubmittedAt() { return submittedAt; }

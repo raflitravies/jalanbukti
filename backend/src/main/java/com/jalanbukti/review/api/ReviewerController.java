@@ -5,20 +5,24 @@ import com.jalanbukti.casework.api.CitizenCaseDtos.InfoRequestDto;
 import com.jalanbukti.casework.domain.*;
 import com.jalanbukti.evidence.domain.Evidence;
 import com.jalanbukti.evidence.domain.EvidenceRepository;
+import com.jalanbukti.identity.domain.UserRepository;
 import com.jalanbukti.identity.infrastructure.AuthenticatedUser;
 import com.jalanbukti.notification.application.NotificationService;
+import com.jalanbukti.resolution.domain.InstitutionResponse;
 import com.jalanbukti.resolution.domain.InstitutionResponseRepository;
+import com.jalanbukti.resolution.domain.Resolution;
 import com.jalanbukti.resolution.domain.ResolutionRepository;
 import com.jalanbukti.review.api.ReviewerDtos.*;
 import com.jalanbukti.review.domain.*;
 import com.jalanbukti.shared.exception.BusinessException;
+import com.jalanbukti.shared.mail.EmailService;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
-import com.jalanbukti.resolution.domain.InstitutionResponse;
-import com.jalanbukti.resolution.domain.Resolution;
+import org.springframework.web.util.HtmlUtils;
 
 import java.util.List;
 import java.util.UUID;
@@ -26,6 +30,8 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/v1/review")
 public class ReviewerController {
+
+    private static final int MAX_INFO_REQUESTS_PER_CASE = 3;
 
     private final CaseRepository caseRepository;
     private final NotificationService notificationService;
@@ -36,6 +42,8 @@ public class ReviewerController {
     private final ReviewRepository reviewRepository;
     private final ResolutionRepository resolutionRepository;
     private final PublicationDecisionRepository pubDecisionRepository;
+    private final UserRepository userRepository;
+    private final EmailService emailService;
 
     public ReviewerController(
             CaseRepository caseRepository,
@@ -46,7 +54,9 @@ public class ReviewerController {
             ReviewRepository reviewRepository,
             ResolutionRepository resolutionRepository,
             PublicationDecisionRepository pubDecisionRepository,
-            NotificationService notificationService) {
+            NotificationService notificationService,
+            UserRepository userRepository,
+            EmailService emailService) {
         this.notificationService = notificationService;
         this.caseRepository = caseRepository;
         this.eventRepository = eventRepository;
@@ -56,6 +66,8 @@ public class ReviewerController {
         this.reviewRepository = reviewRepository;
         this.resolutionRepository = resolutionRepository;
         this.pubDecisionRepository = pubDecisionRepository;
+        this.userRepository = userRepository;
+        this.emailService = emailService;
     }
 
     @GetMapping("/cases")
@@ -85,45 +97,38 @@ public class ReviewerController {
         );
     }
 
-    @PostMapping("/cases/{id}/screen")
-    @Transactional
-    public CaseSummaryDto screenCase(
+    public record NotifyReporterPayload(
+            @NotBlank String subject,
+            @NotBlank String body
+    ) {}
+
+    @PostMapping("/cases/{id}/notify-reporter")
+    public void notifyReporter(
             @AuthenticationPrincipal AuthenticatedUser reviewer,
             @PathVariable UUID id,
-            @Valid @RequestBody ScreenRequest req) {
+            @Valid @RequestBody NotifyReporterPayload req) {
 
         CaseEntity c = findCase(id);
-        if (c.getStatus() != CaseStatus.SCREENING) {
-            throw new BusinessException(HttpStatus.CONFLICT, "INVALID_CASE_TRANSITION", "Screening hanya dilakukan pada status SCREENING.");
+        var reporter = userRepository.findById(c.getReporterId())
+                .orElseThrow(() -> new BusinessException(
+                        HttpStatus.NOT_FOUND, "REPORTER_NOT_FOUND", "Pelapor tidak ditemukan."));
+
+        String textBody = req.body().trim();
+        String escapedHtml = HtmlUtils.htmlEscape(textBody)
+                .replace("\r\n", "\n")
+                .replace("\n", "<br/>");
+        String htmlBody = "<div style=\"font-family:sans-serif;line-height:1.6;color:#1e293b;\">"
+                + escapedHtml + "</div>";
+
+        try {
+            emailService.sendNow(reporter.getEmail(), req.subject().trim(), textBody, htmlBody);
+        } catch (Exception e) {
+            throw new BusinessException(
+                    HttpStatus.BAD_GATEWAY,
+                    "EMAIL_SEND_FAILED",
+                    "Gagal mengirim email melalui Brevo: " + e.getMessage()
+            );
         }
-
-        reviewRepository.save(new Review(
-                c.getId(),
-                reviewer.id(),
-                "Screening awal kelengkapan dan relevansi laporan.",
-                req.notes().trim(),
-                req.moveToReview() ? "Lanjut pemeriksaan internal" : "Menunggu penerusan ke institusi"
-        ));
-
-        CaseStatus prev = c.getStatus();
-        if (req.moveToReview()) {
-            c.transitionTo(CaseStatus.IN_REVIEW);
-            caseRepository.save(c);
-        }
-
-        eventRepository.save(new CaseEvent(
-                c.getId(),
-                reviewer.id(),
-                "CASE_SCREENED",
-                "Reviewer menyelesaikan screening dokumentasi awal.",
-                prev,
-                c.getStatus(),
-                Visibility.PUBLIC
-        ));
-
-        notificationService.onCaseEvent("CASE_SCREENED", c);
-
-        return CaseSummaryDto.from(c);
     }
 
     @PostMapping("/cases/{id}/request-information")
@@ -134,11 +139,12 @@ public class ReviewerController {
             @Valid @RequestBody RequestInfoPayload req) {
 
         CaseEntity c = findCase(id);
-        if (!infoRequestRepository.findAllByCaseIdOrderByRequestedAtAsc(id).isEmpty()) {
+        if (infoRequestRepository.findAllByCaseIdOrderByRequestedAtAsc(id).size() >= MAX_INFO_REQUESTS_PER_CASE) {
             throw new BusinessException(
                     HttpStatus.CONFLICT,
                     "INFO_REQUEST_LIMIT_REACHED",
-                    "Reviewer hanya dapat meminta informasi tambahan satu kali untuk setiap kasus."
+                    "Reviewer sudah mencapai batas maksimal " + MAX_INFO_REQUESTS_PER_CASE
+                            + " kali permintaan informasi tambahan untuk kasus ini."
             );
         }
 
