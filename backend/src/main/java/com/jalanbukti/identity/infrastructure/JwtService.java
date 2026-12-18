@@ -15,6 +15,8 @@ import java.util.UUID;
 @Service
 public class JwtService {
 
+    private static final long REFRESH_THRESHOLD_MS = 15L * 60L * 1000L;
+
     private final SecretKey signingKey;
     private final long expirationMs;
 
@@ -46,6 +48,12 @@ public class JwtService {
                 .build()
                 .parseSignedClaims(token)
                 .getPayload();
+    }
+
+    public boolean shouldRefresh(Claims claims) {
+        Date issuedAt = claims.getIssuedAt();
+        if (issuedAt == null) return false;
+        return (System.currentTimeMillis() - issuedAt.getTime()) >= REFRESH_THRESHOLD_MS;
     }
 
     public long getExpirationSeconds() {

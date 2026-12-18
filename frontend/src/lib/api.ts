@@ -49,6 +49,19 @@ function getCsrfToken(): string | null {
     return match ? decodeURIComponent(match.slice("XSRF-TOKEN=".length)) : null;
 }
 
+function handleSessionExpired(path: string) {
+    if (
+        typeof window !== "undefined" &&
+        !path.startsWith("/auth/login") &&
+        !path.startsWith("/auth/logout") &&
+        !path.startsWith("/auth/me") &&
+        !window.location.pathname.startsWith("/login")
+    ) {
+        localStorage.removeItem("jb_last_activity_at");
+        window.location.href = "/login?reason=expired";
+    }
+}
+
 async function request<T>(
     path: string,
     init?: RequestInit & { json?: unknown },
@@ -86,7 +99,9 @@ async function request<T>(
     const payload = isJson ? await res.json().catch(() => null) : null;
 
     if (!res.ok) {
-
+        if (res.status === 401) {
+            handleSessionExpired(path);
+        }
         if (payload && typeof payload === "object" && "code" in payload) {
             const err = payload as { code: string; message: string; path?: string };
             throw new ApiError(res.status, err.code, err.message, err.path);
@@ -97,7 +112,12 @@ async function request<T>(
     return payload as T;
 }
 
-async function uploadFile<T>(path: string, file: File, description?: string): Promise<T> {
+async function uploadFile<T>(
+    path: string,
+    file: File,
+    description?: string,
+    isCsrfRetry = false
+): Promise<T> {
     const form = new FormData();
     form.append("file", file);
     if (description) form.append("description", description);
@@ -109,8 +129,19 @@ async function uploadFile<T>(path: string, file: File, description?: string): Pr
         headers: csrfToken ? { "X-XSRF-TOKEN": csrfToken } : {},
         body: form,
     });
+
+    if (!isCsrfRetry && (res.status === 401 || res.status === 403)) {
+        const refreshedToken = getCsrfToken();
+        if (refreshedToken && refreshedToken !== csrfToken) {
+            return uploadFile<T>(path, file, description, true);
+        }
+    }
+
     const payload = await res.json().catch(() => null);
     if (!res.ok) {
+        if (res.status === 401) {
+            handleSessionExpired(path);
+        }
         const err = (payload ?? {}) as { code?: string; message?: string };
         throw new ApiError(res.status, err.code ?? "UNKNOWN_ERROR", err.message ?? res.statusText);
     }

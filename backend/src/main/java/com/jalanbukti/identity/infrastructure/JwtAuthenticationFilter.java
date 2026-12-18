@@ -7,6 +7,9 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.ResponseCookie;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -26,10 +29,15 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtService jwtService;
     private final JdbcTemplate jdbc;
+    private final boolean secureCookie;
 
-    public JwtAuthenticationFilter(JwtService jwtService, JdbcTemplate jdbc) {
+    public JwtAuthenticationFilter(
+            JwtService jwtService,
+            JdbcTemplate jdbc,
+            @Value("${app.cookie.secure:false}") boolean secureCookie) {
         this.jwtService = jwtService;
         this.jdbc = jdbc;
+        this.secureCookie = secureCookie;
     }
 
     @Override
@@ -53,6 +61,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     var authority = new SimpleGrantedAuthority("ROLE_" + role.name());
                     var auth = new UsernamePasswordAuthenticationToken(principal, null, List.of(authority));
                     SecurityContextHolder.getContext().setAuthentication(auth);
+
+                    if (jwtService.shouldRefresh(claims) && !request.getRequestURI().endsWith("/auth/logout")) {
+                        refreshAuthCookie(response, userId, email, role);
+                    }
                 }
             } catch (Exception ignored) {
                 SecurityContextHolder.clearContext();
@@ -62,7 +74,19 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         filterChain.doFilter(request, response);
     }
 
-    /** Akun harus aktif dan token belum dicabut lewat logout. */
+    private void refreshAuthCookie(HttpServletResponse response, UUID userId, String email, Role role) {
+        String refreshedToken = jwtService.generateToken(userId, email, role);
+        ResponseCookie cookie = ResponseCookie.from(AUTH_COOKIE_NAME, refreshedToken)
+                .httpOnly(true)
+                .secure(secureCookie)
+                .sameSite("Lax")
+                .path("/")
+                .maxAge(jwtService.getExpirationSeconds())
+                .build();
+        response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
+    }
+
+
     private boolean isSessionValid(UUID userId, String jti) {
         Boolean valid = jdbc.query("""
                 SELECT u.active AND NOT EXISTS (SELECT 1 FROM revoked_tokens r WHERE r.jti = ?)
