@@ -46,12 +46,13 @@ function getCsrfToken(): string | null {
     const match = document.cookie
         .split("; ")
         .find((row) => row.startsWith("XSRF-TOKEN="));
-    return match ? decodeURIComponent(match.split("=")[1]) : null;
+    return match ? decodeURIComponent(match.slice("XSRF-TOKEN=".length)) : null;
 }
 
 async function request<T>(
     path: string,
-    init?: RequestInit & { json?: unknown }
+    init?: RequestInit & { json?: unknown },
+    isCsrfRetry = false
 ): Promise<T> {
     const { json, headers, ...rest } = init ?? {};
     const method = (rest.method ?? "GET").toUpperCase();
@@ -69,6 +70,13 @@ async function request<T>(
         body: json !== undefined ? JSON.stringify(json) : rest.body,
     });
 
+    if (isMutating && !isCsrfRetry && (res.status === 401 || res.status === 403)) {
+        const refreshedToken = getCsrfToken();
+        if (refreshedToken && refreshedToken !== csrfToken) {
+            return request<T>(path, init, true);
+        }
+    }
+
     if (res.status === 204) {
         return undefined as T;
     }
@@ -78,6 +86,7 @@ async function request<T>(
     const payload = isJson ? await res.json().catch(() => null) : null;
 
     if (!res.ok) {
+
         if (payload && typeof payload === "object" && "code" in payload) {
             const err = payload as { code: string; message: string; path?: string };
             throw new ApiError(res.status, err.code, err.message, err.path);

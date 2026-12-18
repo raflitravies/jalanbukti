@@ -289,6 +289,14 @@ public class ReviewerController {
             @Valid @RequestBody PublicationDecisionPayload req) {
 
         CaseEntity c = findCase(id);
+        if (c.getPublicationStatus() == req.decision()) {
+            throw new BusinessException(
+                    HttpStatus.CONFLICT,
+                    "PUBLICATION_STATUS_UNCHANGED",
+                    "Status publikasi kasus sudah " + req.decision().name() + "."
+            );
+        }
+
         c.setPublicationStatus(req.decision());
         caseRepository.save(c);
 
@@ -312,6 +320,7 @@ public class ReviewerController {
 
         return CaseSummaryDto.from(c);
     }
+
 
     @PostMapping("/evidence/{id}/publication-decision")
     @Transactional

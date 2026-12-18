@@ -99,6 +99,8 @@ function ReviewerWorkspace({ id }: { id: string }) {
   const { caseInfo, evidences, informationRequests, institutionResponses, reviews, resolutions, events } =
     data;
   const status = caseInfo.status;
+  const isPublished = caseInfo.publicationStatus === "APPROVED";
+
 
   const waitingInstitutionSecondFeedback =
     status === "IN_REVIEW" && institutionResponses.length > 0 && resolutions.length === 0;
@@ -448,45 +450,77 @@ function ReviewerWorkspace({ id }: { id: string }) {
                 penyelesaian — tiap item itu punya tombol Setujui/Tolak sendiri di bagiannya masing-masing di
                 bawah.
               </p>
-              <Field label="Alasan Keputusan">
-                <textarea
-                  rows={3}
-                  value={pubReason}
-                  onChange={(e) => setPubReason(e.target.value)}
-                  className={textareaClass}
-                  placeholder="Tuliskan alasan persetujuan atau penolakan publikasi..."
-                />
-              </Field>
-              <div className="flex gap-3 flex-wrap">
-                <Button
-                  variant="secondary"
-                  icon="public"
-                  disabled={busy || !pubReason.trim()}
-                  onClick={() =>
-                    run(
-                      () => reviewerApi.casePublicationDecision(id, "APPROVED", pubReason.trim()),
-                      "Kasus disetujui untuk publikasi.",
-                    )
-                  }
-                >
-                  Setujui Publikasi
-                </Button>
-                <Button
-                  variant="danger"
-                  icon="visibility_off"
-                  disabled={busy || !pubReason.trim()}
-                  onClick={() =>
-                    run(
-                      () => reviewerApi.casePublicationDecision(id, "REJECTED", pubReason.trim()),
-                      "Publikasi kasus ditolak.",
-                    )
-                  }
-                >
-                  Tolak Publikasi
-                </Button>
-              </div>
+
+              {isPublished ? (
+                  <div className="flex flex-col gap-3 rounded-xl border border-status-green-text/20 bg-status-green-bg/40 p-4">
+                    <p className="font-body text-body-sm text-status-green-text font-medium">
+                      Kasus ini sudah disetujui dan sedang dipublikasikan di halaman publik.
+                    </p>
+                    <div className="flex gap-3 flex-wrap">
+                      <Button
+                          variant="danger"
+                          icon="visibility_off"
+                          disabled={busy}
+                          onClick={() =>
+                              run(
+                                  () =>
+                                      reviewerApi.casePublicationDecision(
+                                          id,
+                                          "REJECTED",
+                                          "Publikasi kasus ditarik oleh peninjau.",
+                                      ),
+                                  "Publikasi kasus berhasil ditarik.",
+                              )
+                          }
+                      >
+                        Tarik Publikasi
+                      </Button>
+                    </div>
+                  </div>
+              ) : (
+                  <>
+                    <Field label="Alasan Keputusan">
+                    <textarea
+                        rows={3}
+                        value={pubReason}
+                        onChange={(e) => setPubReason(e.target.value)}
+                        className={textareaClass}
+                        placeholder="Tuliskan alasan persetujuan atau penolakan publikasi..."
+                    />
+                    </Field>
+                    <div className="flex gap-3 flex-wrap">
+                      <Button
+                          variant="secondary"
+                          icon="public"
+                          disabled={busy || !pubReason.trim()}
+                          onClick={() =>
+                              run(
+                                  () => reviewerApi.casePublicationDecision(id, "APPROVED", pubReason.trim()),
+                                  "Kasus disetujui untuk publikasi.",
+                              )
+                          }
+                      >
+                        Setujui Publikasi
+                      </Button>
+                      <Button
+                          variant="danger"
+                          icon="visibility_off"
+                          disabled={busy || !pubReason.trim()}
+                          onClick={() =>
+                              run(
+                                  () => reviewerApi.casePublicationDecision(id, "REJECTED", pubReason.trim()),
+                                  "Publikasi kasus ditolak.",
+                              )
+                          }
+                      >
+                        Tolak Publikasi
+                      </Button>
+                    </div>
+                  </>
+              )}
             </div>
           )}
+
 
           {currentTab === "CLOSE" && (
             <div className="flex flex-col gap-3 max-w-xl">
