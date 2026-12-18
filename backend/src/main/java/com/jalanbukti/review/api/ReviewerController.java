@@ -297,6 +297,7 @@ public class ReviewerController {
             );
         }
 
+
         c.setPublicationStatus(req.decision());
         caseRepository.save(c);
 
