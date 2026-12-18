@@ -88,7 +88,9 @@ function NotificationsWorkspace() {
               >
                 <span
                   className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-md ${
-                    n.read ? "bg-light-surface-container-low text-light-on-surface-variant" : "bg-light-primary text-light-on-primary"
+                    n.read
+                      ? "bg-light-surface-container-low text-light-on-surface-variant"
+                      : "bg-light-primary text-light-on-primary"
                   }`}
                 >
                   <Icon name={ICONS[n.type] ?? "notifications"} className="text-title-md" />
@@ -96,10 +98,17 @@ function NotificationsWorkspace() {
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className="flex items-center justify-between gap-2">
                     <span className="font-title text-title-md text-light-primary">{n.title}</span>
-                    {!n.read && <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-accent" aria-label="Belum dibaca" />}
+                    {!n.read && (
+                      <span
+                        className="h-2.5 w-2.5 shrink-0 rounded-full bg-accent"
+                        aria-label="Belum dibaca"
+                      />
+                    )}
                   </span>
                   <span className="font-body text-body-sm text-light-on-surface-variant">{n.message}</span>
-                  <span className="font-mono text-mono-sm text-light-on-surface-variant">{formatDateTime(n.createdAt)}</span>
+                  <span className="font-mono text-mono-sm text-light-on-surface-variant">
+                    {formatDateTime(n.createdAt)}
+                  </span>
                 </span>
               </button>
             </li>

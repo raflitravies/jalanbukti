@@ -1,13 +1,6 @@
 "use client";
 
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useState,
-  type ReactNode,
-} from "react";
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { authApi, ApiError } from "@/lib/api";
 import type { UserResponse } from "@/types/api";
 
@@ -44,16 +37,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let cancelled = false;
     authApi
-        .me()
-        .then((me) => {
-          if (!cancelled) setUser(me);
-        })
-        .catch(() => {
-          if (!cancelled) setUser(null);
-        })
-        .finally(() => {
-          if (!cancelled) setLoading(false);
-        });
+      .me()
+      .then((me) => {
+        if (!cancelled) setUser(me);
+      })
+      .catch(() => {
+        if (!cancelled) setUser(null);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
     return () => {
       cancelled = true;
     };
@@ -86,9 +79,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-      <AuthContext.Provider value={{ user, loading, login, register, logout, refresh }}>
-        {children}
-      </AuthContext.Provider>
+    <AuthContext.Provider value={{ user, loading, login, register, logout, refresh }}>
+      {children}
+    </AuthContext.Provider>
   );
 }
 

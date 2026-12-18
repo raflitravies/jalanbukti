@@ -7,13 +7,7 @@ import { AppShell } from "@/components/app-shell";
 import { LoadingState } from "@/components/ui";
 import type { Role } from "@/types/api";
 
-export function RoleGuard({
-  allow,
-  children,
-}: {
-  allow: Role[];
-  children: React.ReactNode;
-}) {
+export function RoleGuard({ allow, children }: { allow: Role[]; children: React.ReactNode }) {
   const { user, loading } = useAuth();
   const router = useRouter();
 

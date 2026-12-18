@@ -15,11 +15,11 @@ export interface LatLng {
 
 export interface MapProps {
   markers?: MapMarker[];
-  /** Mode memilih titik: klik peta atau geser pin untuk menentukan lokasi. */
+
   picker?: boolean;
   value?: LatLng | null;
   onPick?: (pos: LatLng) => void;
   heightClass?: string;
-  /** Pusat awal bila belum ada titik (default: Kota Semarang). */
+
   center?: [number, number];
 }

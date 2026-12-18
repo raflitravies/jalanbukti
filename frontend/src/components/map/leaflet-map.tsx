@@ -55,7 +55,6 @@ export default function LeafletMap({
     onPickRef.current = onPick;
   }, [onPick]);
 
-  // buat peta sekali
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
     const map = L.map(containerRef.current, { scrollWheelZoom: false }).setView(center, 13);
@@ -77,10 +76,8 @@ export default function LeafletMap({
       layerRef.current = null;
       pickRef.current = null;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // marker tampilan
   useEffect(() => {
     const map = mapRef.current;
     const layer = layerRef.current;
@@ -101,7 +98,6 @@ export default function LeafletMap({
     }
   }, [markers]);
 
-  // marker pilihan (mode picker)
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !picker) return;

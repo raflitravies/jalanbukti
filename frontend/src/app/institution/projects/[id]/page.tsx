@@ -1,5 +1,6 @@
 "use client";
 
+import { Reveal } from "@/components/motion";
 import { useEffect, useState } from "react";
 import { use } from "react";
 import Link from "next/link";
@@ -53,7 +54,11 @@ function WorkItemForm({
     <Card className="flex flex-col gap-3 border-2 border-teal">
       <div className="grid gap-3 md:grid-cols-2">
         <Field label="Kode">
-          <input value={form.code} onChange={(e) => updateField("code", e.target.value)} className={inputClass} />
+          <input
+            value={form.code}
+            onChange={(e) => updateField("code", e.target.value)}
+            className={inputClass}
+          />
         </Field>
         <Field label="Urutan Tampil">
           <input
@@ -65,7 +70,11 @@ function WorkItemForm({
         </Field>
       </div>
       <Field label="Nama Item Pekerjaan (Sub Masalah)">
-        <input value={form.name} onChange={(e) => updateField("name", e.target.value)} className={inputClass} />
+        <input
+          value={form.name}
+          onChange={(e) => updateField("name", e.target.value)}
+          className={inputClass}
+        />
       </Field>
       <Field label="Deskripsi">
         <textarea
@@ -151,7 +160,9 @@ function ProjectEditor({ id }: { id: string }) {
   }
 
   async function handleDeleteWorkItem(item: WorkItemSummary) {
-    if (!window.confirm(`Hapus item pekerjaan "${item.name}"? Hanya bisa dihapus jika belum ada kasus terkait.`)) {
+    if (
+      !window.confirm(`Hapus item pekerjaan "${item.name}"? Hanya bisa dihapus jika belum ada kasus terkait.`)
+    ) {
       return;
     }
     setDeletingWorkItemId(item.id);
@@ -220,8 +231,8 @@ function ProjectEditor({ id }: { id: string }) {
           </span>
         </div>
         <p className="font-body text-body-sm text-light-on-surface-variant border-t border-light-outline-variant pt-3">
-          Informasi umum proyek dan status publikasi dikelola oleh admin. Alokasi anggaran dapat ditetapkan dari
-          halaman{" "}
+          Informasi umum proyek dan status publikasi dikelola oleh admin. Alokasi anggaran dapat ditetapkan
+          dari halaman{" "}
           <Link href="/institution/projects" className="text-teal underline">
             Kelola Anggaran
           </Link>
@@ -229,7 +240,7 @@ function ProjectEditor({ id }: { id: string }) {
         </p>
       </Card>
 
-      <section className="flex flex-col gap-3">
+      <Reveal as="section" className="flex flex-col gap-3">
         <div className="flex items-center justify-between">
           <h2 className="font-headline text-headline-sm text-navy">
             Item Pekerjaan / Sub Masalah ({data.workItems.length})
@@ -300,10 +311,10 @@ function ProjectEditor({ id }: { id: string }) {
                   </button>
                 </div>
               </Card>
-            )
+            ),
           )}
         </div>
-      </section>
+      </Reveal>
     </div>
   );
 }

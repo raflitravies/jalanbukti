@@ -1,22 +1,11 @@
-// Shared types mirroring the Spring Boot backend's DTOs (com.jalanbukti.*).
-// Keep this file in sync with backend/src/main/java/com/jalanbukti/**/api/*Dtos.java
-
 export type Role = "CITIZEN" | "REVIEWER" | "INSTITUTION" | "ADMIN";
 
 export type CaseStatus =
-    | "SCREENING"
-    | "NEEDS_INFO"
-    | "WAITING_INSTITUTION"
-    | "IN_REVIEW"
-    | "CORRECTION"
-    | "CLOSED";
+  "SCREENING" | "NEEDS_INFO" | "WAITING_INSTITUTION" | "IN_REVIEW" | "CORRECTION" | "CLOSED";
 
 export type PublicationStatus = "PENDING" | "APPROVED" | "REJECTED";
 
-export type ClosureOutcome =
-    | "RESOLVED_WITH_EVIDENCE"
-    | "RESOLVED_WITH_LIMITATIONS"
-    | "INSUFFICIENT_EVIDENCE";
+export type ClosureOutcome = "RESOLVED_WITH_EVIDENCE" | "RESOLVED_WITH_LIMITATIONS" | "INSUFFICIENT_EVIDENCE";
 
 export type Visibility = "PUBLIC" | "PRIVATE";
 
@@ -146,11 +135,11 @@ export interface Evidence {
   fileSize: number;
   checksum: string;
   evidenceSource:
-      | "CITIZEN_SUBMITTED"
-      | "INSTITUTION_SUBMITTED"
-      | "INTERNALLY_REVIEWED"
-      | "OFFICIAL_SOURCE"
-      | "SIMULATED_DATA";
+    | "CITIZEN_SUBMITTED"
+    | "INSTITUTION_SUBMITTED"
+    | "INTERNALLY_REVIEWED"
+    | "OFFICIAL_SOURCE"
+    | "SIMULATED_DATA";
   reviewStatus: string;
   visibility: Visibility;
   publicationStatus: PublicationStatus;

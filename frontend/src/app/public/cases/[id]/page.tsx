@@ -1,5 +1,6 @@
 "use client";
 
+import { Reveal } from "@/components/motion";
 import { CaseLocationCard } from "@/components/map/case-location-card";
 import { useEffect, useState } from "react";
 import { use } from "react";
@@ -35,7 +36,6 @@ function PublicEvidenceCard({ caseId, ev }: { caseId: string; ev: PublicEvidence
           rel="noopener noreferrer"
           className="block rounded-lg overflow-hidden bg-light-surface-container border border-soft-gray aspect-video"
         >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={fileUrl}
             alt={ev.description || ev.fileName}
@@ -77,20 +77,22 @@ export default function PublicCaseDetailPage({ params }: { params: Promise<{ id:
     publicApi
       .getPublicCase(id)
       .then(setData)
-      .catch((e) =>
-        setError(e.message ?? "Kasus tidak ditemukan atau belum disetujui untuk publikasi.")
-      );
+      .catch((e) => setError(e.message ?? "Kasus tidak ditemukan atau belum disetujui untuk publikasi."));
   }, [id]);
 
   if (error) {
     return (
-      <PageFrame width="wide"><ErrorBanner message={error} /></PageFrame>
+      <PageFrame width="wide">
+        <ErrorBanner message={error} />
+      </PageFrame>
     );
   }
 
   if (!data) {
     return (
-      <PageFrame width="wide"><LoadingState label="Memuat linimasa kasus..." /></PageFrame>
+      <PageFrame width="wide">
+        <LoadingState label="Memuat linimasa kasus..." />
+      </PageFrame>
     );
   }
 
@@ -105,39 +107,36 @@ export default function PublicCaseDetailPage({ params }: { params: Promise<{ id:
   const afterPhotos = afterAll.filter(isPhoto);
   const afterDocs = afterAll.filter((ev) => !isPhoto(ev));
   const otherEvidences = evidences.filter(
-    (ev) => ev.evidenceSource !== "CITIZEN_SUBMITTED" && ev.evidenceSource !== "INSTITUTION_SUBMITTED"
+    (ev) => ev.evidenceSource !== "CITIZEN_SUBMITTED" && ev.evidenceSource !== "INSTITUTION_SUBMITTED",
   );
   const supportingDocs = [...beforeDocs, ...afterDocs];
 
   return (
     <PageFrame width="wide">
-        <div className="flex flex-col gap-2">
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="font-mono text-mono-md text-light-on-surface-variant tabular-nums">
-              {caseInfo.caseNumber}
-            </span>
-            <CaseStatusBadge status={caseInfo.status} />
-          </div>
-          <PageHeader title={caseInfo.title} subtitle={caseInfo.description} />
+      <div className="flex flex-col gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
+          <span className="font-mono text-mono-md text-light-on-surface-variant tabular-nums">
+            {caseInfo.caseNumber}
+          </span>
+          <CaseStatusBadge status={caseInfo.status} />
         </div>
+        <PageHeader title={caseInfo.title} subtitle={caseInfo.description} />
+      </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* ============ RIGHT: sticky case summary ============ */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <aside className="order-1 lg:order-2 lg:col-span-4 flex flex-col gap-5 lg:sticky lg:top-8">
           <CaseLocationCard
-              latitude={caseInfo.latitude}
-              longitude={caseInfo.longitude}
-              locationText={caseInfo.locationText}
-              caseNumber={caseInfo.caseNumber}
-            />
+            latitude={caseInfo.latitude}
+            longitude={caseInfo.longitude}
+            locationText={caseInfo.locationText}
+            caseNumber={caseInfo.caseNumber}
+          />
 
           <Card className="flex flex-col gap-3">
             <h2 className="font-title text-title-md text-navy">Ringkasan Kasus</h2>
             <dl className="flex flex-col gap-3 font-body text-body-sm">
               <div className="flex flex-col gap-0.5">
-                <dt className="font-label text-label-md text-light-on-surface-variant">
-                  Item Pekerjaan
-                </dt>
+                <dt className="font-label text-label-md text-light-on-surface-variant">Item Pekerjaan</dt>
                 <dd className="text-charcoal">
                   {caseInfo.workItemCode} — {caseInfo.workItemName}
                 </dd>
@@ -169,120 +168,121 @@ export default function PublicCaseDetailPage({ params }: { params: Promise<{ id:
           )}
         </aside>
 
-        {/* ============ LEFT: timeline + supporting records ============ */}
         <div className="order-2 lg:order-1 lg:col-span-8 flex flex-col gap-6 min-w-0">
-        <section className="flex flex-col gap-3">
-          <h2 className="font-headline text-headline-sm text-navy">Linimasa Akuntabilitas</h2>
-          {timeline.length === 0 ? (
-            <EmptyState icon="timeline" title="Belum ada peristiwa publik tercatat" />
-          ) : (
-            <ol className="flex flex-col gap-0">
-              {timeline.map((ev, i) => (
-                <li key={ev.id} className="flex gap-3">
-                  <div className="flex flex-col items-center">
-                    <span className="w-9 h-9 rounded-full bg-status-teal-bg text-status-teal-text flex items-center justify-center shrink-0">
-                      <Icon name={EVENT_ICON[ev.eventType] ?? "circle"} className="text-title-md" />
-                    </span>
-                    {i < timeline.length - 1 && <span className="w-px flex-1 bg-light-outline" />}
-                  </div>
-                  <div className="pb-6 min-w-0">
-                    <p className="font-title text-title-md text-navy">{ev.description}</p>
-                    <p className="font-body text-body-sm text-light-on-surface-variant">
-                      {roleLabel(ev.actorRole)} &middot; {formatDateTime(ev.createdAt)}
-                    </p>
-                  </div>
-                </li>
-              ))}
-            </ol>
-          )}
-        </section>
-
-        {evidences.length > 0 && (
-          <section className="flex flex-col gap-3">
-            <h2 className="font-headline text-headline-sm text-navy">Bukti Terpublikasi: Sebelum &amp; Sesudah</h2>
-            <p className="font-body text-body-sm text-light-on-surface-variant">
-              Foto dari pelapor (kondisi sebelum ditangani) dibandingkan dengan foto dari institusi
-              setelah perbaikan dilaksanakan. Dokumen non-foto (mis. berita acara) ditampilkan terpisah
-              di bagian &quot;Dokumen Pendukung&quot; di bawah.
-            </p>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="flex flex-col gap-3">
-                <span className="self-start inline-flex items-center gap-1.5 rounded-full bg-status-amber-bg text-status-amber-text px-3 py-1 font-label text-label-sm">
-                  <Icon name="flag" className="text-body-md" />
-                  Sebelum (Laporan Warga)
-                </span>
-                {beforePhotos.length === 0 ? (
-                  <EmptyState icon="photo_camera" title="Belum ada foto dari pelapor" />
-                ) : (
-                  beforePhotos.map((ev) => <PublicEvidenceCard key={ev.id} caseId={caseInfo.id} ev={ev} />)
-                )}
-              </div>
-              <div className="flex flex-col gap-3">
-                <span className="self-start inline-flex items-center gap-1.5 rounded-full bg-status-green-bg text-status-green-text px-3 py-1 font-label text-label-sm">
-                  <Icon name="task_alt" className="text-body-md" />
-                  Sesudah (Institusi)
-                </span>
-                {afterPhotos.length === 0 ? (
-                  <EmptyState icon="construction" title="Belum ada foto perbaikan dari institusi" />
-                ) : (
-                  afterPhotos.map((ev) => <PublicEvidenceCard key={ev.id} caseId={caseInfo.id} ev={ev} />)
-                )}
-              </div>
-            </div>
-
-            {otherEvidences.length > 0 && (
-              <div className="grid gap-3 sm:grid-cols-2 pt-2">
-                {otherEvidences.map((ev) => (
-                  <PublicEvidenceCard key={ev.id} caseId={caseInfo.id} ev={ev} />
+          <Reveal as="section" className="flex flex-col gap-3">
+            <h2 className="font-headline text-headline-sm text-navy">Linimasa Akuntabilitas</h2>
+            {timeline.length === 0 ? (
+              <EmptyState icon="timeline" title="Belum ada peristiwa publik tercatat" />
+            ) : (
+              <ol className="flex flex-col gap-0">
+                {timeline.map((ev, i) => (
+                  <li key={ev.id} className="flex gap-3">
+                    <div className="flex flex-col items-center">
+                      <span className="w-9 h-9 rounded-full bg-status-teal-bg text-status-teal-text flex items-center justify-center shrink-0">
+                        <Icon name={EVENT_ICON[ev.eventType] ?? "circle"} className="text-title-md" />
+                      </span>
+                      {i < timeline.length - 1 && <span className="w-px flex-1 bg-light-outline" />}
+                    </div>
+                    <div className="pb-6 min-w-0">
+                      <p className="font-title text-title-md text-navy">{ev.description}</p>
+                      <p className="font-body text-body-sm text-light-on-surface-variant">
+                        {roleLabel(ev.actorRole)} &middot; {formatDateTime(ev.createdAt)}
+                      </p>
+                    </div>
+                  </li>
                 ))}
-              </div>
+              </ol>
             )}
+          </Reveal>
 
-            {supportingDocs.length > 0 && (
-              <div className="flex flex-col gap-3 pt-2 border-t border-light-outline-variant">
-                <span className="self-start inline-flex items-center gap-1.5 rounded-full bg-light-surface-container-low text-light-on-surface-variant px-3 py-1 font-label text-label-sm">
-                  <Icon name="description" className="text-body-md" />
-                  Dokumen Pendukung (bukan foto)
-                </span>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  {supportingDocs.map((ev) => (
+          {evidences.length > 0 && (
+            <Reveal as="section" className="flex flex-col gap-3">
+              <h2 className="font-headline text-headline-sm text-navy">
+                Bukti Terpublikasi: Sebelum &amp; Sesudah
+              </h2>
+              <p className="font-body text-body-sm text-light-on-surface-variant">
+                Foto dari pelapor (kondisi sebelum ditangani) dibandingkan dengan foto dari institusi setelah
+                perbaikan dilaksanakan. Dokumen non-foto (mis. berita acara) ditampilkan terpisah di bagian
+                &quot;Dokumen Pendukung&quot; di bawah.
+              </p>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="flex flex-col gap-3">
+                  <span className="self-start inline-flex items-center gap-1.5 rounded-full bg-status-amber-bg text-status-amber-text px-3 py-1 font-label text-label-sm">
+                    <Icon name="flag" className="text-body-md" />
+                    Sebelum (Laporan Warga)
+                  </span>
+                  {beforePhotos.length === 0 ? (
+                    <EmptyState icon="photo_camera" title="Belum ada foto dari pelapor" />
+                  ) : (
+                    beforePhotos.map((ev) => <PublicEvidenceCard key={ev.id} caseId={caseInfo.id} ev={ev} />)
+                  )}
+                </div>
+                <div className="flex flex-col gap-3">
+                  <span className="self-start inline-flex items-center gap-1.5 rounded-full bg-status-green-bg text-status-green-text px-3 py-1 font-label text-label-sm">
+                    <Icon name="task_alt" className="text-body-md" />
+                    Sesudah (Institusi)
+                  </span>
+                  {afterPhotos.length === 0 ? (
+                    <EmptyState icon="construction" title="Belum ada foto perbaikan dari institusi" />
+                  ) : (
+                    afterPhotos.map((ev) => <PublicEvidenceCard key={ev.id} caseId={caseInfo.id} ev={ev} />)
+                  )}
+                </div>
+              </div>
+
+              {otherEvidences.length > 0 && (
+                <div className="grid gap-3 sm:grid-cols-2 pt-2">
+                  {otherEvidences.map((ev) => (
                     <PublicEvidenceCard key={ev.id} caseId={caseInfo.id} ev={ev} />
                   ))}
                 </div>
-              </div>
-            )}
-          </section>
-        )}
+              )}
 
-        {institutionResponses.length > 0 && (
-          <section className="flex flex-col gap-3">
-            <h2 className="font-headline text-headline-sm text-navy">Tanggapan Institusi</h2>
-            {institutionResponses.map((r) => (
-              <Card key={r.id} className="flex flex-col gap-2">
-                <p className="font-body text-body-md text-charcoal">{r.responseText}</p>
-                <p className="font-body text-body-sm text-light-on-surface-variant">
-                  {formatDateTime(r.submittedAt)}
-                </p>
-              </Card>
-            ))}
-          </section>
-        )}
+              {supportingDocs.length > 0 && (
+                <div className="flex flex-col gap-3 pt-2 border-t border-light-outline-variant">
+                  <span className="self-start inline-flex items-center gap-1.5 rounded-full bg-light-surface-container-low text-light-on-surface-variant px-3 py-1 font-label text-label-sm">
+                    <Icon name="description" className="text-body-md" />
+                    Dokumen Pendukung (bukan foto)
+                  </span>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {supportingDocs.map((ev) => (
+                      <PublicEvidenceCard key={ev.id} caseId={caseInfo.id} ev={ev} />
+                    ))}
+                  </div>
+                </div>
+              )}
+            </Reveal>
+          )}
 
-        {resolutions.length > 0 && (
-          <section className="flex flex-col gap-3">
-            <h2 className="font-headline text-headline-sm text-navy">Tindak Lanjut / Resolusi</h2>
-            {resolutions.map((r) => (
-              <Card key={r.id} className="flex flex-col gap-2">
-                <p className="font-body text-body-md text-charcoal">{r.description}</p>
-                <p className="font-body text-body-sm text-light-on-surface-variant">
-                  {formatDateTime(r.submittedAt)}
-                </p>
-              </Card>
-            ))}
-          </section>
-        )}
+          {institutionResponses.length > 0 && (
+            <Reveal as="section" className="flex flex-col gap-3">
+              <h2 className="font-headline text-headline-sm text-navy">Tanggapan Institusi</h2>
+              {institutionResponses.map((r) => (
+                <Card key={r.id} className="flex flex-col gap-2">
+                  <p className="font-body text-body-md text-charcoal">{r.responseText}</p>
+                  <p className="font-body text-body-sm text-light-on-surface-variant">
+                    {formatDateTime(r.submittedAt)}
+                  </p>
+                </Card>
+              ))}
+            </Reveal>
+          )}
+
+          {resolutions.length > 0 && (
+            <Reveal as="section" className="flex flex-col gap-3">
+              <h2 className="font-headline text-headline-sm text-navy">Tindak Lanjut / Resolusi</h2>
+              {resolutions.map((r) => (
+                <Card key={r.id} className="flex flex-col gap-2">
+                  <p className="font-body text-body-md text-charcoal">{r.description}</p>
+                  <p className="font-body text-body-sm text-light-on-surface-variant">
+                    {formatDateTime(r.submittedAt)}
+                  </p>
+                </Card>
+              ))}
+            </Reveal>
+          )}
         </div>
-        </div>
-      </PageFrame>
+      </div>
+    </PageFrame>
   );
 }

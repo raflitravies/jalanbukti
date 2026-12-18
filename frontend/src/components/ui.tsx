@@ -12,8 +12,7 @@ export function Icon({ name, className = "" }: { name: string; className?: strin
 const buttonBase =
   "inline-flex items-center justify-center gap-2 min-h-11 rounded-full px-6 py-3 font-label text-label-lg transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 active:scale-[0.98] cursor-pointer disabled:opacity-50 disabled:pointer-events-none";
 
-const primaryCls =
-  "bg-light-primary text-light-on-primary hover:bg-light-primary-container shadow-sm";
+const primaryCls = "bg-light-primary text-light-on-primary hover:bg-light-primary-container shadow-sm";
 
 const variants = {
   primary: primaryCls,
@@ -30,19 +29,9 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   full?: boolean;
 }
 
-export function Button({
-  variant = "primary",
-  icon,
-  full,
-  className = "",
-  children,
-  ...rest
-}: ButtonProps) {
+export function Button({ variant = "primary", icon, full, className = "", children, ...rest }: ButtonProps) {
   return (
-    <button
-      className={`${buttonBase} ${variants[variant]} ${full ? "w-full" : ""} ${className}`}
-      {...rest}
-    >
+    <button className={`${buttonBase} ${variants[variant]} ${full ? "w-full" : ""} ${className}`} {...rest}>
       {icon && <Icon name={icon} className="text-title-md" />}
       {children}
     </button>
@@ -146,9 +135,7 @@ export function EmptyState({
       </span>
       <h3 className="font-title text-title-md text-light-primary">{title}</h3>
       {description && (
-        <p className="font-body text-body-sm text-light-on-surface-variant max-w-sm">
-          {description}
-        </p>
+        <p className="font-body text-body-sm text-light-on-surface-variant max-w-sm">{description}</p>
       )}
       {action}
     </div>
@@ -182,15 +169,7 @@ export function SuccessBanner({ message }: { message: string }) {
   );
 }
 
-export function Field({
-  label,
-  children,
-  hint,
-}: {
-  label: string;
-  children: ReactNode;
-  hint?: string;
-}) {
+export function Field({ label, children, hint }: { label: string; children: ReactNode; hint?: string }) {
   return (
     <label className="flex flex-col gap-1.5">
       <span className="font-label text-label-sm text-light-on-surface">{label}</span>

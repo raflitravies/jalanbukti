@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import { publicApi } from "@/lib/api";
 import type { PublicStatsResponse } from "@/types/api";
 
-/** Statistik publik asli dari backend. `null` selama memuat atau bila gagal. */
 export function usePublicStats(): PublicStatsResponse | null {
   const [stats, setStats] = useState<PublicStatsResponse | null>(null);
   useEffect(() => {

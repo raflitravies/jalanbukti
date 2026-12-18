@@ -26,9 +26,7 @@ export function CaseLocationCard({
         <Icon name="location_on" className="text-title-lg text-accent" />
         <h2 className="font-title text-title-md text-light-primary">{title}</h2>
       </div>
-      {locationText && (
-        <p className="font-body text-body-md text-light-on-surface">{locationText}</p>
-      )}
+      {locationText && <p className="font-body text-body-md text-light-on-surface">{locationText}</p>}
       {hasPoint && (
         <>
           <MapView

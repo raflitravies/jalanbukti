@@ -37,9 +37,6 @@ const OUTCOME_META: Record<ClosureOutcome, { label: string; bg: string; text: st
   },
 };
 
-// Label peran untuk ditampilkan ke pengguna. "Warga" dipakai di seluruh aplikasi
-// untuk peran CITIZEN, dan "Institusi" untuk INSTITUTION, supaya kode peran mentah
-// dari backend (mis. "CITIZEN") tidak pernah bocor langsung ke tampilan.
 const ROLE_META: Record<Role, { label: string; bg: string; text: string }> = {
   CITIZEN: { label: "Warga", bg: "bg-status-teal-bg", text: "text-status-teal-text" },
   REVIEWER: { label: "Reviewer", bg: "bg-status-blue-bg", text: "text-status-blue-text" },
@@ -61,10 +58,6 @@ function Pill({ bg, text, label }: { bg: string; text: string; label: string }) 
   );
 }
 
-/**
- * "Dalam Peninjauan" dipakai untuk dua tahap berbeda. Bila diketahui apakah kasus sudah diteruskan
- * ke dinas (`forwarded`), labelnya dibuat spesifik supaya tidak membingungkan.
- */
 export function CaseStatusBadge({ status, forwarded }: { status: CaseStatus; forwarded?: boolean }) {
   const meta = CASE_STATUS_META[status];
   if (status === "IN_REVIEW" && forwarded !== undefined) {
@@ -83,21 +76,16 @@ export function OutcomeBadge({ outcome }: { outcome: ClosureOutcome }) {
   return <Pill {...meta} />;
 }
 
-export function SimulatedBadge({ label = "Data Simulasi" }: { label?: string }) {
-  return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-accent-soft border border-light-outline-variant px-3 py-1 font-label text-label-sm text-light-primary">
-      <span className="material-symbols-outlined text-body-sm text-accent" aria-hidden="true">
-        science
-      </span>
-      {label}
-    </span>
-  );
-}
-
 const CASE_STATUS_HINT: Record<CaseStatus, { text: string; action: boolean }> = {
   SCREENING: { text: "Reviewer sedang memeriksa laporan Anda. Belum perlu tindakan.", action: false },
-  NEEDS_INFO: { text: "Reviewer butuh jawaban Anda. Buka laporan dan kirim informasi tambahan.", action: true },
-  WAITING_INSTITUTION: { text: "Sudah diteruskan ke dinas terkait. Menunggu tanggapan mereka.", action: false },
+  NEEDS_INFO: {
+    text: "Reviewer butuh jawaban Anda. Buka laporan dan kirim informasi tambahan.",
+    action: true,
+  },
+  WAITING_INSTITUTION: {
+    text: "Sudah diteruskan ke dinas terkait. Menunggu tanggapan mereka.",
+    action: false,
+  },
   IN_REVIEW: { text: "Reviewer sedang meninjau laporan Anda. Belum perlu tindakan.", action: false },
   CORRECTION: { text: "Dinas diminta memperbaiki dan mengunggah bukti perbaikan.", action: false },
   CLOSED: { text: "Laporan selesai. Lihat hasil dan bukti penyelesaian.", action: false },

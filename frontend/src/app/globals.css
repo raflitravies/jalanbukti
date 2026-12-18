@@ -1,80 +1,77 @@
 @import "tailwindcss";
 
 @theme {
-  /* === Pantau Publik Civic Blue & White: colors === */
-  --color-accent: #1D477C;
-  --color-accent-soft: #EBF1FF;
-  --color-on-accent: #FFFFFF;
-  --color-brand-navy: #0B192C;
-  --color-on-brand-navy: #FFFFFF;
-  --color-success: #0F766E;
-  --color-success-container: #CCFBF1;
-  --color-on-success-container: #115E59;
+  --color-accent: #1d477c;
+  --color-accent-soft: #ebf1ff;
+  --color-on-accent: #ffffff;
+  --color-brand-navy: #0b192c;
+  --color-on-brand-navy: #ffffff;
+  --color-success: #0f766e;
+  --color-success-container: #ccfbf1;
+  --color-on-success-container: #115e59;
 
-  /* legacy names, remapped to the new palette so every page follows */
-  --color-deep-navy: #0B192C;
-  --color-navy: #002A54;
-  --color-teal: #1D477C;
-  --color-teal-bright: #A7C8FF;
-  --color-amber: #002A54;
-  --color-on-amber: #FFFFFF;
-  --color-cream: #F9F9FE;
-  --color-charcoal: #1A1C1F;
-  --color-soft-gray: #D5DCE8;
+  --color-deep-navy: #0b192c;
+  --color-navy: #002a54;
+  --color-teal: #1d477c;
+  --color-teal-bright: #a7c8ff;
+  --color-amber: #002a54;
+  --color-on-amber: #ffffff;
+  --color-cream: #f9f9fe;
+  --color-charcoal: #1a1c1f;
+  --color-soft-gray: #d5dce8;
 
-  --color-status-amber-bg: #FFF4E5;
-  --color-status-amber-text: #86530D;
-  --color-status-green-bg: #CCFBF1;
-  --color-status-green-text: #115E59;
-  --color-status-red-bg: #FFDAD6;
-  --color-status-red-text: #93000A;
-  --color-status-gray-bg: #F4F6FA;
-  --color-status-gray-text: #43474F;
-  --color-status-blue-bg: #EBF1FF;
+  --color-status-amber-bg: #fff4e5;
+  --color-status-amber-text: #86530d;
+  --color-status-green-bg: #ccfbf1;
+  --color-status-green-text: #115e59;
+  --color-status-red-bg: #ffdad6;
+  --color-status-red-text: #93000a;
+  --color-status-gray-bg: #f4f6fa;
+  --color-status-gray-text: #43474f;
+  --color-status-blue-bg: #ebf1ff;
   --color-status-blue-text: #134074;
-  --color-status-purple-bg: #E8E4FF;
-  --color-status-purple-text: #3F2F8F;
-  --color-status-teal-bg: #EBF1FF;
-  --color-status-teal-text: #002A54;
+  --color-status-purple-bg: #e8e4ff;
+  --color-status-purple-text: #3f2f8f;
+  --color-status-teal-bg: #ebf1ff;
+  --color-status-teal-text: #002a54;
 
-  --color-brand-red: #BA1A1A;
+  --color-brand-red: #ba1a1a;
 
-  --color-light-primary: #002A54;
-  --color-light-on-primary: #FFFFFF;
+  --color-light-primary: #002a54;
+  --color-light-on-primary: #ffffff;
   --color-light-primary-container: #134074;
-  --color-light-on-primary-container: #FFFFFF;
-  --color-light-secondary: #1D477C;
-  --color-light-on-secondary: #FFFFFF;
-  --color-light-secondary-container: #D5E3FF;
-  --color-light-on-secondary-container: #001C3B;
+  --color-light-on-primary-container: #ffffff;
+  --color-light-secondary: #1d477c;
+  --color-light-on-secondary: #ffffff;
+  --color-light-secondary-container: #d5e3ff;
+  --color-light-on-secondary-container: #001c3b;
   --color-light-tertiary: #134074;
-  --color-light-on-tertiary: #FFFFFF;
-  --color-light-tertiary-container: #D5E3FF;
-  --color-light-on-tertiary-container: #001C3B;
-  --color-light-inverse-primary: #A7C8FF;
-  --color-light-inverse-on-surface: #F1F5F9;
-  --color-light-background: #F9F9FE;
-  --color-light-on-background: #1A1C1F;
-  --color-light-surface: #F9F9FE;
-  --color-light-on-surface: #1A1C1F;
-  --color-light-surface-container-low: #F4F6FA;
-  --color-light-surface-container: #FFFFFF;
-  --color-light-surface-container-high: #EBF1FF;
-  --color-light-on-surface-variant: #43474F;
-  --color-light-outline: #B7C0D0;
-  --color-light-outline-variant: #D5DCE8;
-  --color-light-error: #BA1A1A;
-  --color-light-on-error: #FFFFFF;
+  --color-light-on-tertiary: #ffffff;
+  --color-light-tertiary-container: #d5e3ff;
+  --color-light-on-tertiary-container: #001c3b;
+  --color-light-inverse-primary: #a7c8ff;
+  --color-light-inverse-on-surface: #f1f5f9;
+  --color-light-background: #f9f9fe;
+  --color-light-on-background: #1a1c1f;
+  --color-light-surface: #f9f9fe;
+  --color-light-on-surface: #1a1c1f;
+  --color-light-surface-container-low: #f4f6fa;
+  --color-light-surface-container: #ffffff;
+  --color-light-surface-container-high: #ebf1ff;
+  --color-light-on-surface-variant: #43474f;
+  --color-light-outline: #b7c0d0;
+  --color-light-outline-variant: #d5dce8;
+  --color-light-error: #ba1a1a;
+  --color-light-on-error: #ffffff;
 
-  --color-dark-primary: #A7C8FF;
+  --color-dark-primary: #a7c8ff;
   --color-dark-on-primary: #003060;
-  --color-dark-surface: #0B192C;
-  --color-dark-on-surface: #FFFFFF;
+  --color-dark-surface: #0b192c;
+  --color-dark-on-surface: #ffffff;
   --color-dark-surface-container: #183252;
-  --color-dark-on-surface-variant: #C3CFE4;
-  --color-dark-outline: #2C4A70;
+  --color-dark-on-surface-variant: #c3cfe4;
+  --color-dark-outline: #2c4a70;
 
-  /* === radius === */
   --radius-sm: 6px;
   --radius-DEFAULT: 8px;
   --radius-md: 12px;
@@ -82,7 +79,6 @@
   --radius-xl: 24px;
   --radius-full: 9999px;
 
-  /* === spacing (named gutters, additive to the default numeric scale) === */
   --spacing-gutter-xs: 4px;
   --spacing-gutter-sm: 8px;
   --spacing-gutter-md: 16px;
@@ -91,14 +87,6 @@
   --spacing-section: 64px;
   --spacing-page-margin: 32px;
 
-  /* === fonts ===
-     Plus Jakarta Sans/Red Hat Mono disajikan dari paket @fontsource (lihat
-     import di src/app/layout.tsx), yang sudah membuat @font-face dengan nama family
-     yang sama persis seperti di bawah ini — jadi di sini cukup rujuk nama fontnya
-     seperti biasa, tanpa perlu memuatnya dari fonts.googleapis.com.
-     Plus Jakarta Sans dipilih untuk kesan formal-institusional (gaya layanan digital
-     pemerintah seperti SatuSehat), dipakai konsisten di semua peran teks, bedanya
-     hanya di ketebalan (weight). */
   --font-display: "Plus Jakarta Sans", sans-serif;
   --font-headline: "Plus Jakarta Sans", sans-serif;
   --font-title: "Plus Jakarta Sans", sans-serif;
@@ -106,7 +94,6 @@
   --font-label: "Plus Jakarta Sans", sans-serif;
   --font-mono: "Red Hat Mono", monospace;
 
-  /* === type scale === */
   --text-display-lg: 48px;
   --text-display-lg--line-height: 56px;
   --text-display-lg--letter-spacing: -0.75px;
@@ -218,11 +205,15 @@ body {
   white-space: nowrap;
   direction: ltr;
   vertical-align: middle;
-  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+  font-variation-settings:
+    "FILL" 0,
+    "wght" 400,
+    "GRAD" 0,
+    "opsz" 24;
 }
 
 .card-shadow {
-  box-shadow: 0 8px 24px -4px rgba(0, 42, 84, 0.10);
+  box-shadow: 0 8px 24px -4px rgba(0, 42, 84, 0.1);
 }
 
 .card-shadow-sm {
@@ -239,56 +230,34 @@ body {
 }
 
 @keyframes shake-horizontal {
-  0%, 100% { transform: translateX(0); }
-  20% { transform: translateX(-6px); }
-  40% { transform: translateX(6px); }
-  60% { transform: translateX(-4px); }
-  80% { transform: translateX(3px); }
-}
-
-@keyframes bg-car-enter-stop {
-  0% {
-    transform: translateX(-75vw) rotate(0deg);
-  }
-  72% {
-    transform: translateX(12px) rotate(3deg);
-  }
-  86% {
-    transform: translateX(-4px) rotate(-1.2deg);
-  }
+  0%,
   100% {
-    transform: translateX(0px) rotate(0deg);
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-6px);
+  }
+  40% {
+    transform: translateX(6px);
+  }
+  60% {
+    transform: translateX(-4px);
+  }
+  80% {
+    transform: translateX(3px);
   }
 }
-
-@keyframes bg-car-enter-go {
-  0% {
-    transform: translateX(-75vw) rotate(0deg);
-  }
-  100% {
-    transform: translateX(65vw) rotate(0deg);
-  }
-}
-
 
 .animate-shake {
   animation: shake-horizontal 0.4s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
 }
 
-.animate-bg-car-stop {
-  animation: bg-car-enter-stop 0.95s cubic-bezier(0.18, 0.89, 0.32, 1.05) forwards;
-}
-
-.animate-bg-car-go {
-  animation: bg-car-enter-go 1.35s cubic-bezier(0.25, 0.1, 0.25, 1) forwards;
-}
-
-
-
-/* Card depth + motion */
 @utility card-lift {
-  transition: transform 220ms var(--ease-surface-enter), box-shadow 220ms var(--ease-surface-enter),
-    border-color 220ms ease-out, background-color 220ms ease-out;
+  transition:
+    transform 220ms var(--ease-surface-enter),
+    box-shadow 220ms var(--ease-surface-enter),
+    border-color 220ms ease-out,
+    background-color 220ms ease-out;
   will-change: transform;
   &:hover {
     transform: translateY(-4px);
@@ -302,29 +271,231 @@ body {
 }
 
 @keyframes fade-up {
-  from { opacity: 0; transform: translateY(12px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 .animate-fade-up {
-  animation: fade-up 480ms var(--ease-surface-enter) both;
+  animation: fade-up 480ms var(--ease-surface-enter) backwards;
 }
 
-.stagger > * { animation: fade-up 480ms var(--ease-surface-enter) both; }
-.stagger > *:nth-child(2) { animation-delay: 60ms; }
-.stagger > *:nth-child(3) { animation-delay: 120ms; }
-.stagger > *:nth-child(4) { animation-delay: 180ms; }
-.stagger > *:nth-child(5) { animation-delay: 240ms; }
-.stagger > *:nth-child(n+6) { animation-delay: 300ms; }
+.stagger > * {
+  animation: fade-up 480ms var(--ease-surface-enter) backwards;
+}
+.stagger > *:nth-child(2) {
+  animation-delay: 60ms;
+}
+.stagger > *:nth-child(3) {
+  animation-delay: 120ms;
+}
+.stagger > *:nth-child(4) {
+  animation-delay: 180ms;
+}
+.stagger > *:nth-child(5) {
+  animation-delay: 240ms;
+}
+.stagger > *:nth-child(n + 6) {
+  animation-delay: 300ms;
+}
+
+.page-enter > :not(:only-child):nth-child(-n + 6),
+.page-enter > :only-child > :nth-child(-n + 6) {
+  animation: fade-up 520ms var(--ease-surface-enter) backwards;
+}
+.page-enter > :not(:only-child):nth-child(2),
+.page-enter > :only-child > :nth-child(2) {
+  animation-delay: 70ms;
+}
+.page-enter > :not(:only-child):nth-child(3),
+.page-enter > :only-child > :nth-child(3) {
+  animation-delay: 140ms;
+}
+.page-enter > :not(:only-child):nth-child(4),
+.page-enter > :only-child > :nth-child(4) {
+  animation-delay: 210ms;
+}
+.page-enter > :not(:only-child):nth-child(5),
+.page-enter > :only-child > :nth-child(5) {
+  animation-delay: 280ms;
+}
+.page-enter > :not(:only-child):nth-child(6),
+.page-enter > :only-child > :nth-child(6) {
+  animation-delay: 350ms;
+}
+.page-enter > :not(:only-child).reveal,
+.page-enter > :only-child > .reveal {
+  animation: none;
+}
+
+@keyframes hold-release {
+  to {
+    opacity: 1;
+  }
+}
+
+.page-hold {
+  opacity: 0;
+  animation: hold-release 1ms linear 900ms forwards;
+}
+
+.reveal {
+  transition:
+    opacity 600ms var(--ease-surface-enter),
+    transform 600ms var(--ease-surface-enter);
+}
+.reveal[data-reveal="out"] {
+  opacity: 0;
+  transform: translateY(20px);
+}
+.reveal[data-reveal="in"] {
+  opacity: 1;
+  transform: none;
+}
+
+@keyframes enter-up {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes enter-down {
+  from {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.enter-up {
+  animation: enter-up 650ms var(--ease-surface-enter) backwards;
+  animation-delay: var(--enter-delay, 0ms);
+}
+.enter-down {
+  animation: enter-down 550ms var(--ease-surface-enter) backwards;
+  animation-delay: var(--enter-delay, 0ms);
+}
+
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.mobile-menu-panel {
+  animation: menu-in 220ms var(--ease-surface-enter) both;
+}
+
+@keyframes scene-in {
+  from {
+    opacity: 0;
+    transform: scale(1.035);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes scene-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes scene-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+.scene-in {
+  animation: scene-in 750ms var(--ease-surface-enter) both;
+}
+.scene-out {
+  animation: scene-out 750ms ease-in-out both;
+}
+.scene-progress {
+  transform-origin: left center;
+  animation: scene-progress var(--scene-ms, 7000ms) linear both;
+}
+.inspector-sweep {
+  transition:
+    clip-path 1500ms cubic-bezier(0.45, 0, 0.2, 1),
+    left 1500ms cubic-bezier(0.45, 0, 0.2, 1);
+}
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-fade-up, .stagger > * { animation: none; }
-  .card-lift, .card-lift:hover, .card-lift:active { transition: none; transform: none; }
+  .scene-in,
+  .scene-out,
+  .scene-progress {
+    animation: none;
+  }
+  .inspector-sweep {
+    transition: none;
+  }
+  .page-hold {
+    opacity: 1;
+    animation: none;
+  }
+  .animate-fade-up,
+  .page-enter > :not(:only-child),
+  .page-enter > :only-child > *,
+  .stagger > * {
+    animation: none;
+  }
+  .card-lift,
+  .card-lift:hover,
+  .card-lift:active {
+    transition: none;
+    transform: none;
+  }
+  .reveal,
+  .reveal[data-reveal="out"],
+  .reveal[data-reveal="in"] {
+    transition: none;
+    opacity: 1;
+    transform: none;
+  }
+  .enter-up,
+  .enter-down,
+  .mobile-menu-panel {
+    animation: none;
+  }
 }
 
+@media (scripting: none) {
+  .page-hold {
+    opacity: 1;
+  }
+  .reveal[data-reveal="out"] {
+    opacity: 1;
+    transform: none;
+  }
+}
 
-/* Pin peta (Leaflet) */
-.jb-pin-wrap { background: transparent; border: 0; }
+.jb-pin-wrap {
+  background: transparent;
+  border: 0;
+}
 .jb-pin {
   display: block;
   width: 28px;
@@ -346,8 +517,27 @@ body {
   border-radius: 50%;
   background: #ffffff;
 }
-.jb-pin--done { background: var(--color-success); }
-.jb-popup { font-family: var(--font-body); font-size: 13px; line-height: 18px; display: flex; flex-direction: column; gap: 4px; max-width: 220px; }
-.jb-popup strong { color: var(--color-light-primary); }
-.jb-popup a { color: var(--color-accent); font-weight: 600; text-decoration: none; }
-.leaflet-container { font-family: var(--font-body); z-index: 0; }
+.jb-pin--done {
+  background: var(--color-success);
+}
+.jb-popup {
+  font-family: var(--font-body);
+  font-size: 13px;
+  line-height: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 220px;
+}
+.jb-popup strong {
+  color: var(--color-light-primary);
+}
+.jb-popup a {
+  color: var(--color-accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+.leaflet-container {
+  font-family: var(--font-body);
+  z-index: 0;
+}

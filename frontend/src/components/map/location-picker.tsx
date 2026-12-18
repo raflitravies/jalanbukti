@@ -35,16 +35,14 @@ export function LocationPicker({
         setGeoError("Lokasi tidak bisa dibaca. Izinkan akses lokasi di browser, atau klik langsung di peta.");
         setLocating(false);
       },
-      { enableHighAccuracy: true, timeout: 10000 }
+      { enableHighAccuracy: true, timeout: 10000 },
     );
   }
 
   return (
     <div className="flex flex-col gap-3">
       <label className="flex flex-col gap-1.5">
-        <span className="font-label text-label-sm text-light-on-surface">
-          Alamat atau patokan lokasi
-        </span>
+        <span className="font-label text-label-sm text-light-on-surface">Alamat atau patokan lokasi</span>
         <input
           value={text}
           onChange={(e) => onTextChange(e.target.value)}
@@ -84,9 +82,7 @@ export function LocationPicker({
       <MapView picker value={value} onPick={(p) => onChange(p)} heightClass="h-72" />
 
       <p className="font-mono text-mono-sm text-light-on-surface-variant">
-        {value
-          ? `Titik: ${value.lat.toFixed(6)}, ${value.lng.toFixed(6)}`
-          : "Belum ada titik di peta."}
+        {value ? `Titik: ${value.lat.toFixed(6)}, ${value.lng.toFixed(6)}` : "Belum ada titik di peta."}
       </p>
     </div>
   );

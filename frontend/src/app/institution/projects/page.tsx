@@ -136,7 +136,7 @@ function ProjectAllocationCard({
     if (
       !window.confirm(
         `Kunci alokasi anggaran sebesar ${formatCurrency(amount)} untuk proyek "${project.name}"? ` +
-          "Setelah dikunci, alokasi ini tidak bisa diubah lagi."
+          "Setelah dikunci, alokasi ini tidak bisa diubah lagi.",
       )
     ) {
       return;
@@ -286,7 +286,11 @@ function BudgetManagement() {
       )}
 
       {projects && projects.length === 0 && (
-        <EmptyState icon="folder_off" title="Belum ada proyek" description="Belum ada proyek yang tersedia untuk dikelola anggarannya." />
+        <EmptyState
+          icon="folder_off"
+          title="Belum ada proyek"
+          description="Belum ada proyek yang tersedia untuk dikelola anggarannya."
+        />
       )}
 
       {projects && fund && projects.length > 0 && (
