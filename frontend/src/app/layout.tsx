@@ -11,7 +11,7 @@ import "./globals.css";
 import { AuthProvider } from "@/lib/auth-context";
 
 export const metadata: Metadata = {
-  title: "Pantau Publik — Platform Akuntabilitas Infrastruktur Publik",
+  title: "Pantau Publik",
   description:
     "Pantau Publik menghubungkan warga, reviewer independen, dan institusi untuk melacak laporan infrastruktur publik secara transparan dan dapat dipertanggungjawabkan.",
 };
